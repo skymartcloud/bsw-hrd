@@ -27,6 +27,43 @@
   .hidden { display: none !important; }
   .container { max-width: 1180px; margin: 0 auto; padding: 20px; }
 
+  /* Loading Screen Tengah */
+  .loading-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.45);
+    backdrop-filter: blur(2px);
+    z-index: 9999;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+  .loading-card {
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 22px 28px;
+    box-shadow: 0 18px 40px rgba(15, 23, 42, 0.22);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    min-width: 240px;
+    text-align: center;
+  }
+  .spinner {
+    width: 40px;
+    height: 40px;
+    border: 4px solid #dbeafe;
+    border-top-color: var(--primary);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .loading-text { font-size: 14px; font-weight: 700; color: var(--text); }
+  .loading-sub { font-size: 12px; color: var(--muted); }
+
   .auth-wrap { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 20px; }
   .auth-card { width: 100%; max-width: 420px; background: var(--card); border-radius: 14px; padding: 28px; box-shadow: 0 10px 30px rgba(15,23,42,.08); border: 1px solid var(--border); }
   .auth-brand { text-align: center; margin-bottom: 20px; }
@@ -38,7 +75,7 @@
 
   .topbar { background: var(--card); border-bottom: 1px solid var(--border); padding: 14px 20px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; }
   .topbar-title { font-weight: 700; font-size: 17px; color: var(--primary); }
-  .topbar-user { font-size: 13px; color: var(--muted); display: flex; align-items: center; gap: 12px; }
+  .topbar-user { font-size: 13px; color: var(--muted); display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
   .nav-tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 18px; }
   .nav-tabs button { padding: 10px 16px; border: 1px solid var(--border); background: var(--card); border-radius: 8px; cursor: pointer; font-weight: 600; color: var(--muted); }
   .nav-tabs button.active { background: var(--primary); color: #fff; border-color: var(--primary); }
@@ -89,22 +126,19 @@
   .b-izin, .b-sakit { background: var(--warn-bg); color: var(--warn); }
   .b-alpha { background: var(--danger-bg); color: var(--danger); }
 
-  /* Tambahan Accordion Per Tanggal (Karyawan) */
   .date-accordion { border: 1px solid var(--border); border-radius: 10px; margin-bottom: 10px; overflow: hidden; background: #fff; }
   .date-header { width: 100%; border: none; background: #f8fafc; padding: 12px 16px; display: flex; justify-content: space-between; align-items: center; cursor: pointer; text-align: left; font-size: 14px; }
   .date-header:hover { background: #eff6ff; }
   .date-body { padding: 12px 16px; border-top: 1px solid var(--border); }
 
-  /* Tambahan Summary Keterlambatan */
   .summary-strip { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; margin-top: 14px; }
   .summary-tile { background: #f8fafc; border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; }
   .summary-tile small { display: block; color: var(--muted); font-size: 12px; }
   .summary-tile strong { font-size: 18px; color: var(--text); }
 
-  /* Slip Gaji Modern */
   .slip-box { border: 2px solid #1e293b; border-radius: 10px; padding: 24px; background: #fff; }
   .slip-header { display: flex; justify-content: space-between; border-bottom: 2px solid #1e293b; padding-bottom: 12px; margin-bottom: 16px; }
-  .slip-modern { border-radius: 14px; overflow: hidden; border: 1px solid #cbd5e1; background: #fff; box-shadow: 0 10px 25px rgba(15,23,42,.06); }
+  .slip-modern { border-radius: 14px; overflow: hidden; border: 1px solid #cbd5e1; background: #fff; box-shadow: 0 10px 25px rgba(15,23,42,.06); width: 100%; }
   .slip-banner { background: linear-gradient(135deg, #0f172a 0%, #1e40af 100%); color: #fff; padding: 22px 26px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; }
   .slip-banner h2 { margin: 0; font-size: 21px; letter-spacing: .5px; }
   .slip-body { padding: 24px 26px; }
@@ -116,7 +150,7 @@
 
   @media print {
     @page { size: A4 portrait; margin: 10mm; }
-    .no-print { display: none !important; }
+    .no-print, .loading-overlay { display: none !important; }
     body { background: #fff; }
     .container { padding: 0; max-width: 100%; }
     .card { border: none; box-shadow: none; padding: 0; }
@@ -128,6 +162,15 @@
 </style>
 </head>
 <body>
+
+<!-- Global Loading Overlay -->
+<div id="loadingOverlay" class="loading-overlay hidden" aria-live="polite">
+  <div class="loading-card">
+    <div class="spinner"></div>
+    <div id="loadingTitle" class="loading-text">Memuat halaman...</div>
+    <div id="loadingSub" class="loading-sub">Mohon tunggu sebentar</div>
+  </div>
+</div>
 
 <div id="authSection" class="auth-wrap">
   <div class="auth-card">
@@ -185,6 +228,7 @@
   <div class="topbar no-print">
     <div class="topbar-title" id="topbarTitle">Dashboard HRD - BSW Group</div>
     <div class="topbar-user">
+      <span id="sessionTimerLabel" style="font-size:12px;color:#334155;font-weight:600;">Sesi: 05:00</span>
       <span id="syncStatus" style="font-size:12px;color:#15803d;">Sync Sheet Aktif</span>
       <span id="userLabel"></span>
       <button class="btn btn-danger" onclick="logout()" style="padding:6px 12px;font-size:12px;">Keluar</button>
@@ -289,7 +333,7 @@
         <div class="grid-3" style="margin-bottom:14px;">
           <div><label>Filter Bulan</label><input type="month" id="filterRekapBulan" onchange="renderRekapGaji()"></div>
           <div><label>Filter Karyawan</label><select id="filterRekapUser" onchange="renderRekapGaji()"></select></div>
-          <div style="display:flex;align-items:flex-end;"><button class="btn btn-outline" onclick="loadAllData()">Refresh Data</button></div>
+          <div style="display:flex;align-items:flex-end;"><button class="btn btn-outline" onclick="loadAllData(true)">Refresh Data</button></div>
         </div>
         <div class="table-wrap">
           <table>
@@ -329,7 +373,7 @@
             <div><label>Filter Karyawan</label><select id="filterAbsUser" onchange="renderAdminAbsensi()"></select></div>
             <div style="display:flex;align-items:flex-end;gap:8px;">
               <button class="btn btn-outline btn-sm" onclick="document.getElementById('filterAbsTanggal').value='';renderAdminAbsensi();">Reset Tgl</button>
-              <button class="btn btn-outline btn-sm" onclick="loadAllData()">Refresh Data</button>
+              <button class="btn btn-outline btn-sm" onclick="loadAllData(true)">Refresh Data</button>
             </div>
           </div>
           <div class="table-wrap">
@@ -358,7 +402,7 @@
           <div style="display:flex;align-items:flex-end;gap:8px;flex-wrap:wrap;">
             <button class="btn btn-success" onclick="downloadSlipPdf()">Download PDF</button>
             <button class="btn btn-primary" onclick="window.print()">Cetak Slip Gaji (A4)</button>
-            <button class="btn btn-outline" onclick="loadAllData()">Refresh</button>
+            <button class="btn btn-outline" onclick="loadAllData(true)">Refresh</button>
           </div>
         </div>
         <div id="empSlipContent"></div>
@@ -371,7 +415,7 @@
           <div><label>Filter Tanggal</label><input type="date" id="empAbsTanggal" onchange="renderEmpAbsensi()"></div>
           <div style="display:flex;align-items:flex-end;gap:8px;">
             <button class="btn btn-outline btn-sm" onclick="document.getElementById('empAbsTanggal').value='';renderEmpAbsensi();">Reset Tgl</button>
-            <button class="btn btn-outline btn-sm" onclick="loadAllData()">Refresh Data</button>
+            <button class="btn btn-outline btn-sm" onclick="loadAllData(true)">Refresh Data</button>
           </div>
         </div>
         <div id="empAbsSummary" style="margin-bottom:12px;font-size:14px;font-weight:600;"></div>
@@ -389,11 +433,70 @@ const RATE_TIDAK_ABSEN = 10000;
 const RATE_TELAT_MASUK = 5000;
 const RATE_TELAT_ISTIRAHAT = 3000;
 
+const SESSION_KEY = 'bsw_hrd_session_v1';
+const SESSION_TTL_MS = 5 * 60 * 1000; // 5 menit
+
 let currentUser = null;
 let allUsers = [];
 let allGaji = [];
 let allAbsensi = [];
 let parsedExcelRows = [];
+let sessionInterval = null;
+
+function showLoading(title = 'Memuat halaman...', sub = 'Mohon tunggu sebentar') {
+  document.getElementById('loadingTitle').textContent = title;
+  document.getElementById('loadingSub').textContent = sub;
+  document.getElementById('loadingOverlay').classList.remove('hidden');
+}
+
+function hideLoading() {
+  document.getElementById('loadingOverlay').classList.add('hidden');
+}
+
+function saveSession(user) {
+  const payload = { user, expiresAt: Date.now() + SESSION_TTL_MS };
+  localStorage.setItem(SESSION_KEY, JSON.stringify(payload));
+  startSessionCountdown();
+}
+
+function getValidSessionUser() {
+  try {
+    const raw = localStorage.getItem(SESSION_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (!parsed || !parsed.user || !parsed.expiresAt) return null;
+    if (Date.now() > parsed.expiresAt) return null;
+    return parsed.user;
+  } catch (_) {
+    return null;
+  }
+}
+
+function clearSession() {
+  localStorage.removeItem(SESSION_KEY);
+  if (sessionInterval) {
+    clearInterval(sessionInterval);
+    sessionInterval = null;
+  }
+}
+
+function startSessionCountdown() {
+  if (sessionInterval) clearInterval(sessionInterval);
+  const updateLabel = () => {
+    const raw = localStorage.getItem(SESSION_KEY);
+    const label = document.getElementById('sessionTimerLabel');
+    if (!raw || !label) return;
+    const { expiresAt } = JSON.parse(raw);
+    const sisaMs = Math.max(0, expiresAt - Date.now());
+    const totalSec = Math.floor(sisaMs / 1000);
+    const m = String(Math.floor(totalSec / 60)).padStart(2, '0');
+    const s = String(totalSec % 60).padStart(2, '0');
+    label.textContent = sisaMs > 0 ? `Sesi: ${m}:${s}` : 'Sesi habis (refresh utk login)';
+    label.style.color = sisaMs > 0 ? '#334155' : '#b91c1c';
+  };
+  updateLabel();
+  sessionInterval = setInterval(updateLabel, 1000);
+}
 
 const parseNum = val => {
   const digits = String(val ?? '').replace(/[^\d-]/g, '');
@@ -483,11 +586,7 @@ function evaluateShiftRules(shiftText, datang, pulang) {
     : ((datangStatus === 'hijau' || pulangStatus === 'hijau') ? 'hijau' : 'netral');
 
   return {
-    datangStatus,
-    pulangStatus,
-    warna,
-    telatMasukMenit,
-    telatIstirahatMenit,
+    datangStatus, pulangStatus, warna, telatMasukMenit, telatIstirahatMenit,
     label: notes.length ? notes.join(', ') : (warna === 'hijau' ? 'Sesuai Rules' : 'Normal')
   };
 }
@@ -505,11 +604,9 @@ function isSameEmployee(row, user) {
   if (!user) return false;
   const rId = String(row.ID_USER || row.id_user || '').trim().toLowerCase();
   if (rId && rId === String(user.ID_USER || '').trim().toLowerCase()) return true;
-
   const rTokens = normalizeNameTokens(row.NAMA_KARYAWAN || row.nama_karyawan || '');
   const uTokens = normalizeNameTokens(user.NAMA_LENGKAP || '');
   if (!rTokens.length || !uTokens.length) return false;
-
   return rTokens[0] === uTokens[0] || uTokens.some(t => rTokens.includes(t) && t.length >= 4);
 }
 
@@ -611,13 +708,18 @@ function switchAuthTab(tab) {
   document.getElementById('authMsg').classList.add('hidden');
 }
 
-async function postApi(payload) {
-  const res = await fetch(API_URL, {
-    method: 'POST',
-    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-    body: JSON.stringify(payload)
-  });
-  return res.json();
+async function postApi(payload, loadingLabel = 'Menyimpan data...') {
+  showLoading(loadingLabel, 'Menghubungkan ke Google Sheet');
+  try {
+    const res = await fetch(API_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify(payload)
+    });
+    return await res.json();
+  } finally {
+    hideLoading();
+  }
 }
 
 async function getApi(action) {
@@ -632,9 +734,10 @@ async function handleLogin(e) {
       action: 'login',
       email: document.getElementById('loginEmail').value,
       password: document.getElementById('loginPass').value
-    });
+    }, 'Sedang masuk...');
     if (!data.ok) return showMsg('authMsg', data.error, 'err');
     currentUser = data.user;
+    saveSession(currentUser);
     openDashboard();
   } catch (err) {
     showMsg('authMsg', 'Gagal terhubung ke server.', 'err');
@@ -651,7 +754,7 @@ async function handleSignUp(e) {
       password: document.getElementById('suPass').value,
       jabatan: document.getElementById('suJabatan').value,
       departemen: document.getElementById('suDept').value
-    });
+    }, 'Mendaftarkan akun...');
     if (!data.ok) return showMsg('authMsg', data.error, 'err');
     showMsg('authMsg', data.message, 'ok');
     document.getElementById('formSignUp').reset();
@@ -665,11 +768,12 @@ function openDashboard() {
   document.getElementById('authSection').classList.add('hidden');
   document.getElementById('appSection').classList.remove('hidden');
   document.getElementById('userLabel').textContent = `${currentUser.NAMA_LENGKAP} (${String(currentUser.ROLE).toUpperCase()})`;
+  startSessionCountdown();
 
   const m = nowMonth();
   ['gajiPeriode','filterRekapBulan','filterAbsBulan','empSlipBulan','empAbsBulan'].forEach(id => {
     const el = document.getElementById(id);
-    if (el) el.value = m;
+    if (el && !el.value) el.value = m;
   });
 
   if (!document.getElementById('potonganLainContainer').children.length) {
@@ -686,38 +790,56 @@ function openDashboard() {
     document.getElementById('empView').classList.remove('hidden');
     document.getElementById('adminView').classList.add('hidden');
   }
-  loadAllData();
+  loadAllData(true);
 }
 
 function logout() {
   currentUser = null;
+  clearSession();
   document.getElementById('appSection').classList.add('hidden');
   document.getElementById('authSection').classList.remove('hidden');
   document.getElementById('formSignIn').reset();
 }
 
 function switchAdminTab(tab, btn) {
-  btn.parentElement.querySelectorAll('button').forEach(b => b.classList.remove('active'));
-  btn.classList.add('active');
-  document.getElementById('admTabInputGaji').classList.toggle('hidden', tab !== 'inputGaji');
-  document.getElementById('admTabRekapGaji').classList.toggle('hidden', tab !== 'rekapGaji');
-  document.getElementById('admTabDataAbsensi').classList.toggle('hidden', tab !== 'dataAbsensi');
+  showLoading('Membuka halaman...', 'Menyiapkan tampilan tab');
+  setTimeout(() => {
+    btn.parentElement.querySelectorAll('button').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('admTabInputGaji').classList.toggle('hidden', tab !== 'inputGaji');
+    document.getElementById('admTabRekapGaji').classList.toggle('hidden', tab !== 'rekapGaji');
+    document.getElementById('admTabDataAbsensi').classList.toggle('hidden', tab !== 'dataAbsensi');
+    hideLoading();
+  }, 150);
 }
 
 function switchEmpTab(tab, btn) {
-  btn.parentElement.querySelectorAll('button').forEach(b => b.classList.remove('active'));
-  btn.classList.add('active');
-  document.getElementById('empTabSlip').classList.toggle('hidden', tab !== 'slip');
-  document.getElementById('empTabAbsen').classList.toggle('hidden', tab !== 'absen');
+  showLoading('Membuka halaman...', 'Menyiapkan tampilan tab');
+  setTimeout(() => {
+    btn.parentElement.querySelectorAll('button').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('empTabSlip').classList.toggle('hidden', tab !== 'slip');
+    document.getElementById('empTabAbsen').classList.toggle('hidden', tab !== 'absen');
+    hideLoading();
+  }, 150);
 }
 
 document.addEventListener('visibilitychange', () => {
-  if (!document.hidden && currentUser) loadAllData();
+  if (!document.hidden && currentUser) loadAllData(false);
 });
 
-async function loadAllData() {
+window.addEventListener('DOMContentLoaded', () => {
+  const sessionUser = getValidSessionUser();
+  if (sessionUser) {
+    currentUser = sessionUser;
+    openDashboard();
+  }
+});
+
+async function loadAllData(showOverlay = false) {
   const syncEl = document.getElementById('syncStatus');
   if (syncEl) syncEl.textContent = 'Menyinkronkan...';
+  if (showOverlay) showLoading('Memuat data terbaru...', 'Sinkronisasi lintas komputer dengan Google Sheet');
   try {
     const [uRes, gRes, aRes] = await Promise.all([
       getApi('getUsers'),
@@ -731,6 +853,8 @@ async function loadAllData() {
   } catch (err) {
     console.error('Gagal memuat data:', err);
     if (syncEl) syncEl.textContent = 'Gagal Sync';
+  } finally {
+    if (showOverlay) hideLoading();
   }
 
   populateUserSelects();
@@ -754,51 +878,56 @@ function populateUserSelects() {
 function handleExcelUpload(e) {
   const file = e.target.files[0];
   if (!file) return;
+  showLoading('Membaca file Excel...', file.name);
   const reader = new FileReader();
   reader.onload = function(evt) {
-    const wb = XLSX.read(evt.target.result, { type: 'array' });
-    const ws = wb.Sheets[wb.SheetNames[0]];
-    const rows = XLSX.utils.sheet_to_json(ws, { defval: '' });
-    parsedExcelRows = rows.map(r => {
-      const tanggal = String(r['Tanggal'] || '').slice(0, 10);
-      const pegawai = String(r['Pegawai'] || '').trim();
-      const shift = String(r['Shift kerja'] || '').trim();
-      const datang = String(r['Datang'] || '').trim();
-      const pulang = String(r['Pulang'] || '').trim();
-      const durasi = String(r['Durasi'] || '').trim();
-      const terlambat = String(r['Terlambat'] || '').trim();
-      const evalRes = evaluateShiftRules(shift, datang, pulang);
-      const matchedUser = allUsers.find(u => isSameEmployee({ NAMA_KARYAWAN: pegawai }, u));
-      return {
-        tanggal,
-        periode_bulan: tanggal.slice(0, 7),
-        id_user: matchedUser ? matchedUser.ID_USER : '',
-        nama_karyawan: pegawai,
-        shift_kerja: shift,
-        jam_datang: datang,
-        jam_pulang: pulang,
-        durasi,
-        terlambat_excel: terlambat,
-        status_rules: evalRes.label,
-        warna_status: evalRes.warna,
-        datang_status: evalRes.datangStatus,
-        pulang_status: evalRes.pulangStatus
-      };
-    });
-    document.getElementById('excelPreviewInfo').textContent = `Terbaca ${parsedExcelRows.length} baris dari "${file.name}". Klik "Simpan Hasil Upload ke Sheet" untuk menyimpan.`;
-    allAbsensi = [...parsedExcelRows, ...allAbsensi];
-    renderAdminAbsensi();
+    try {
+      const wb = XLSX.read(evt.target.result, { type: 'array' });
+      const ws = wb.Sheets[wb.SheetNames[0]];
+      const rows = XLSX.utils.sheet_to_json(ws, { defval: '' });
+      parsedExcelRows = rows.map(r => {
+        const tanggal = String(r['Tanggal'] || '').slice(0, 10);
+        const pegawai = String(r['Pegawai'] || '').trim();
+        const shift = String(r['Shift kerja'] || '').trim();
+        const datang = String(r['Datang'] || '').trim();
+        const pulang = String(r['Pulang'] || '').trim();
+        const durasi = String(r['Durasi'] || '').trim();
+        const terlambat = String(r['Terlambat'] || '').trim();
+        const evalRes = evaluateShiftRules(shift, datang, pulang);
+        const matchedUser = allUsers.find(u => isSameEmployee({ NAMA_KARYAWAN: pegawai }, u));
+        return {
+          tanggal,
+          periode_bulan: tanggal.slice(0, 7),
+          id_user: matchedUser ? matchedUser.ID_USER : '',
+          nama_karyawan: pegawai,
+          shift_kerja: shift,
+          jam_datang: datang,
+          jam_pulang: pulang,
+          durasi,
+          terlambat_excel: terlambat,
+          status_rules: evalRes.label,
+          warna_status: evalRes.warna,
+          datang_status: evalRes.datangStatus,
+          pulang_status: evalRes.pulangStatus
+        };
+      });
+      document.getElementById('excelPreviewInfo').textContent = `Terbaca ${parsedExcelRows.length} baris dari "${file.name}". Klik "Simpan Hasil Upload ke Sheet" untuk menyimpan.`;
+      allAbsensi = [...parsedExcelRows, ...allAbsensi];
+      renderAdminAbsensi();
+    } finally {
+      hideLoading();
+    }
   };
   reader.readAsArrayBuffer(file);
 }
 
 async function saveParsedExcelToSheet() {
   if (!parsedExcelRows.length) return showMsg('absMsg', 'Pilih file Excel terlebih dahulu.', 'err');
-  const res = await postApi({ action: 'importAbsensiExcel', rows: parsedExcelRows });
+  const res = await postApi({ action: 'importAbsensiExcel', rows: parsedExcelRows }, 'Menyimpan absensi Excel...');
   if (res.ok) {
     showMsg('absMsg', `Berhasil menyimpan ${res.inserted || parsedExcelRows.length} baris absensi ke Google Sheet.`, 'ok');
     parsedExcelRows = [];
-    loadAllData();
+    loadAllData(true);
   } else {
     showMsg('absMsg', res.error || 'Gagal menyimpan.', 'err');
   }
@@ -808,7 +937,7 @@ function clearExcelPreview() {
   parsedExcelRows = [];
   document.getElementById('excelAbsensiInput').value = '';
   document.getElementById('excelPreviewInfo').textContent = '';
-  loadAllData();
+  loadAllData(true);
 }
 
 async function submitGaji(e) {
@@ -836,11 +965,11 @@ async function submitGaji(e) {
     potongan_lain_detail: rincianLainText,
     status: document.getElementById('gajiStatus').value,
     catatan: document.getElementById('gajiCatatan').value
-  });
+  }, 'Menyimpan slip gaji...');
 
   if (res.ok) {
     showMsg('gajiMsg', `Slip gaji tersimpan! Total Bersih: ${rp(res.total)}`, 'ok');
-    loadAllData();
+    loadAllData(true);
   } else {
     showMsg('gajiMsg', res.error, 'err');
   }
@@ -958,7 +1087,7 @@ function renderEmpSlip() {
         ${absHtml}
         <div class="slip-row"><span>Potongan Lain${lainDetail}</span><span style="color:#b91c1c;font-weight:700;">- ${g.POTONGAN_LAIN}</span></div>
         <div class="slip-total-box"><span>TOTAL GAJI BERSIH</span><span>${g.TOTAL_GAJI_BERSIH}</span></div>
-        ${g.CATATAN ? `<p style="font-size:12px;color:#64748b;margin-top:14px;">Catatan: ${g.CATATAN}</p>` : ''}
+        ${g.CATATAN ? `<p style="font-size:12px;color:var(--muted);margin-top:14px;">Catatan: ${g.CATATAN}</p>` : ''}
       </div>
     </div>
   `;
@@ -973,37 +1102,49 @@ function downloadSlipPdf() {
     return;
   }
 
-  // Klon elemen agar tampilan di layar tidak berubah dan tidak terpotong margin/scroll
+  showLoading('Menyiapkan PDF Slip Gaji...', 'Menyesuaikan ukuran 1 halaman A4');
+
+  const prevScrollX = window.scrollX;
+  const prevScrollY = window.scrollY;
+  window.scrollTo(0, 0);
+
+  const stage = document.createElement('div');
+  stage.style.position = 'fixed';
+  stage.style.top = '0';
+  stage.style.left = '0';
+  stage.style.width = '794px';
+  stage.style.background = '#ffffff';
+  stage.style.padding = '24px';
+  stage.style.zIndex = '-1';
+  stage.style.opacity = '1';
+  stage.style.pointerEvents = 'none';
+
   const clone = area.cloneNode(true);
-  clone.style.width = '740px';
-  clone.style.maxWidth = '740px';
+  clone.style.width = '746px';
+  clone.style.maxWidth = '746px';
   clone.style.margin = '0 auto';
   clone.style.boxShadow = 'none';
-  clone.style.borderRadius = '0';
+  clone.style.borderRadius = '10px';
   clone.style.border = '1px solid #cbd5e1';
-
-  const wrapper = document.createElement('div');
-  wrapper.style.position = 'fixed';
-  wrapper.style.left = '-9999px';
-  wrapper.style.top = '0';
-  wrapper.style.width = '760px';
-  wrapper.style.background = '#ffffff';
-  wrapper.style.padding = '8px';
-  wrapper.appendChild(clone);
-  document.body.appendChild(wrapper);
+  stage.appendChild(clone);
+  document.body.appendChild(stage);
 
   const period = document.getElementById('empSlipBulan')?.value || 'periode';
   const safeName = String(currentUser?.NAMA_LENGKAP || 'Karyawan').replace(/[^a-zA-Z0-9_-]/g, '_');
 
   const opt = {
-    margin: [8, 8, 8, 8],
+    margin: [6, 6, 6, 6],
     filename: `Slip-Gaji-${safeName}-${period}.pdf`,
     image: { type: 'jpeg', quality: 0.98 },
     html2canvas: {
       scale: 2,
       useCORS: true,
+      scrollX: 0,
       scrollY: 0,
-      windowWidth: 780
+      x: 0,
+      y: 0,
+      width: 794,
+      windowWidth: 794
     },
     jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
     pagebreak: { mode: ['avoid-all'] }
@@ -1015,20 +1156,21 @@ function downloadSlipPdf() {
     .toPdf()
     .get('pdf')
     .then(pdf => {
-      // Jika tinggi konten sedikit melebihi 1 halaman, paksa muat ke halaman 1
       const totalPages = pdf.internal.getNumberOfPages();
       if (totalPages > 1) {
-        for (let p = totalPages; p > 1; p--) {
-          pdf.deletePage(p);
-        }
+        for (let p = totalPages; p > 1; p--) pdf.deletePage(p);
       }
     })
     .save()
     .then(() => {
-      document.body.removeChild(wrapper);
+      document.body.removeChild(stage);
+      window.scrollTo(prevScrollX, prevScrollY);
+      hideLoading();
     })
     .catch(() => {
-      document.body.removeChild(wrapper);
+      document.body.removeChild(stage);
+      window.scrollTo(prevScrollX, prevScrollY);
+      hideLoading();
       window.print();
     });
 }
