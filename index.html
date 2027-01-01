@@ -115,10 +115,15 @@
   .slip-total-box { margin-top: 16px; background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 10px; padding: 14px 18px; display: flex; justify-content: space-between; align-items: center; font-size: 18px; font-weight: 800; color: var(--primary); }
 
   @media print {
+    @page { size: A4 portrait; margin: 10mm; }
     .no-print { display: none !important; }
     body { background: #fff; }
     .container { padding: 0; max-width: 100%; }
     .card { border: none; box-shadow: none; padding: 0; }
+    #slipPdfArea, .slip-row, .slip-total-box {
+      break-inside: avoid;
+      page-break-inside: avoid;
+    }
   }
 </style>
 </head>
@@ -962,17 +967,70 @@ function renderEmpSlip() {
 function downloadSlipPdf() {
   const area = document.getElementById('slipPdfArea');
   if (!area) return;
-  if (typeof html2pdf !== 'undefined') {
-    html2pdf().set({
-      margin: 10,
-      filename: `Slip-Gaji-${currentUser.NAMA_LENGKAP}-${document.getElementById('empSlipBulan').value}.pdf`,
-      image: { type: 'jpeg', quality: 0.98 },
-      html2canvas: { scale: 2 },
-      jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
-    }).from(area).save();
-  } else {
+
+  if (typeof html2pdf === 'undefined') {
     window.print();
+    return;
   }
+
+  // Klon elemen agar tampilan di layar tidak berubah dan tidak terpotong margin/scroll
+  const clone = area.cloneNode(true);
+  clone.style.width = '740px';
+  clone.style.maxWidth = '740px';
+  clone.style.margin = '0 auto';
+  clone.style.boxShadow = 'none';
+  clone.style.borderRadius = '0';
+  clone.style.border = '1px solid #cbd5e1';
+
+  const wrapper = document.createElement('div');
+  wrapper.style.position = 'fixed';
+  wrapper.style.left = '-9999px';
+  wrapper.style.top = '0';
+  wrapper.style.width = '760px';
+  wrapper.style.background = '#ffffff';
+  wrapper.style.padding = '8px';
+  wrapper.appendChild(clone);
+  document.body.appendChild(wrapper);
+
+  const period = document.getElementById('empSlipBulan')?.value || 'periode';
+  const safeName = String(currentUser?.NAMA_LENGKAP || 'Karyawan').replace(/[^a-zA-Z0-9_-]/g, '_');
+
+  const opt = {
+    margin: [8, 8, 8, 8],
+    filename: `Slip-Gaji-${safeName}-${period}.pdf`,
+    image: { type: 'jpeg', quality: 0.98 },
+    html2canvas: {
+      scale: 2,
+      useCORS: true,
+      scrollY: 0,
+      windowWidth: 780
+    },
+    jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
+    pagebreak: { mode: ['avoid-all'] }
+  };
+
+  html2pdf()
+    .set(opt)
+    .from(clone)
+    .toPdf()
+    .get('pdf')
+    .then(pdf => {
+      // Jika tinggi konten sedikit melebihi 1 halaman, paksa muat ke halaman 1
+      const totalPages = pdf.internal.getNumberOfPages();
+      if (totalPages > 1) {
+        for (let p = totalPages; p > 1; p--) {
+          pdf.deletePage(p);
+        }
+      }
+    })
+    .save()
+    .then(() => {
+      document.body.removeChild(wrapper);
+    })
+    .catch(() => {
+      document.body.removeChild(wrapper);
+      window.print();
+    });
 }
 
 function renderEmpAbsensi() {
