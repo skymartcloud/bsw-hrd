@@ -398,17 +398,21 @@ let allGaji = [];
 let allAbsensi = [];
 
 const parseNum = val => {
-  const cleaned = String(val ?? '').replace(/[^0-9.-]/g, '');
-  const n = Number(cleaned);
+  const digits = String(val ?? '').replace(/[^\d-]/g, '');
+  const n = parseInt(digits, 10);
   return Number.isFinite(n) ? n : 0;
 };
-const fmtNum = n => (Number(n) || 0).toLocaleString('id-ID');
+
+const fmtNum = n => {
+  const num = parseNum(n);
+  return num.toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+};
+
 const rp = n => 'Rp ' + fmtNum(n);
-const nowMonth = () => new Date().toISOString().slice(0, 7);
 
 function formatNominalInput(input) {
-  const digits = String(input.value || '').replace(/\D/g, '');
-  input.value = digits ? Number(digits).toLocaleString('id-ID') : '0';
+  const num = parseNum(input.value);
+  input.value = fmtNum(num);
 }
 
 function addPotonganLainRow(nominal = 0, keterangan = '') {
