@@ -784,13 +784,36 @@ function normalizeNameTokens(name) {
     .filter(Boolean);
 }
 
+const EMPLOYEE_NAME_ALIASES = {
+  'syahrul effendi': ['arul bsw', 'arul', 'syahrul']
+};
+
+function canonicalName(name) {
+  return normalizeNameTokens(name).join(' ');
+}
+
 function isSameEmployee(row, user) {
   if (!user) return false;
   const rId = String(row.ID_USER || row.id_user || '').trim().toLowerCase();
   if (rId && rId === String(user.ID_USER || '').trim().toLowerCase()) return true;
-  const rTokens = normalizeNameTokens(row.NAMA_KARYAWAN || row.nama_karyawan || '');
-  const uTokens = normalizeNameTokens(user.NAMA_LENGKAP || '');
-  if (!rTokens.length || !uTokens.length) return false;
+
+  const rowName = row.NAMA_KARYAWAN || row.nama_karyawan || '';
+  const userName = user.NAMA_LENGKAP || '';
+  const rCanon = canonicalName(rowName);
+  const uCanon = canonicalName(userName);
+  if (!rCanon || !uCanon) return false;
+  if (rCanon === uCanon) return true;
+
+  const aliases = EMPLOYEE_NAME_ALIASES[uCanon] || [];
+  if (aliases.some(alias => {
+    const aCanon = canonicalName(alias);
+    return rCanon === aCanon || rCanon.startsWith(aCanon + ' ') || aCanon.startsWith(rCanon + ' ');
+  })) {
+    return true;
+  }
+
+  const rTokens = normalizeNameTokens(rowName);
+  const uTokens = normalizeNameTokens(userName);
   return rTokens[0] === uTokens[0] || uTokens.some(t => rTokens.includes(t) && t.length >= 4);
 }
 
