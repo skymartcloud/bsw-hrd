@@ -43,12 +43,15 @@
   /* Cards & Forms */
   .card { background: var(--card); border-radius: 12px; padding: 20px; border: 1px solid var(--border); box-shadow: 0 2px 10px rgba(15,23,42,.04); margin-bottom: 18px; }
   .card h2 { margin: 0 0 14px; font-size: 17px; }
+  .section-box { background: #f8fafc; border: 1px solid var(--border); border-radius: 10px; padding: 14px; margin-bottom: 14px; }
+  .section-title { font-size: 13px; font-weight: 700; color: #1e293b; margin-bottom: 10px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
   .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; }
   .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 14px; }
   label { display: block; font-size: 12px; font-weight: 600; margin-bottom: 5px; color: #334155; }
   input, select, textarea { width: 100%; padding: 9px 11px; border: 1px solid var(--border); border-radius: 8px; font-size: 14px; background: #fff; }
   input:focus, select:focus, textarea:focus { outline: 2px solid #bfdbfe; border-color: var(--primary); }
   .btn { padding: 10px 16px; border: none; border-radius: 8px; cursor: pointer; font-weight: 600; font-size: 14px; }
+  .btn-sm { padding: 6px 11px; font-size: 12px; border-radius: 7px; }
   .btn-primary { background: var(--primary); color: #fff; }
   .btn-primary:hover { background: var(--primary-hover); }
   .btn-outline { background: #fff; color: var(--text); border: 1px solid var(--border); }
@@ -56,6 +59,22 @@
   .msg { padding: 10px 12px; border-radius: 8px; font-size: 13px; margin-bottom: 12px; }
   .msg.ok { background: #dcfce7; color: var(--success); }
   .msg.err { background: #fee2e2; color: var(--danger); }
+
+  /* Potongan Absen Rows */
+  .abs-cut-row { display: grid; grid-template-columns: 1.5fr 110px auto 150px; gap: 8px; align-items: center; margin-bottom: 8px; font-size: 13px; }
+  .abs-cut-label { font-weight: 600; color: #334155; }
+  .abs-cut-rate { color: var(--muted); font-size: 12px; white-space: nowrap; }
+  .abs-cut-sub { text-align: right; font-weight: 700; color: var(--danger); background: #fff; border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; }
+  @media (max-width: 720px) {
+    .abs-cut-row { grid-template-columns: 1fr 1fr; }
+    .abs-cut-sub { grid-column: span 2; text-align: left; }
+  }
+
+  /* Potongan Lain Rows */
+  .other-cut-row { display: grid; grid-template-columns: 1fr 1.4fr auto; gap: 8px; align-items: center; margin-bottom: 8px; }
+  @media (max-width: 640px) {
+    .other-cut-row { grid-template-columns: 1fr; }
+  }
 
   /* Tables */
   .table-wrap { overflow-x: auto; }
@@ -70,7 +89,8 @@
   /* Slip Gaji Box */
   .slip-box { border: 2px solid #1e293b; border-radius: 10px; padding: 24px; background: #fff; }
   .slip-header { display: flex; justify-content: space-between; border-bottom: 2px solid #1e293b; padding-bottom: 12px; margin-bottom: 16px; }
-  .slip-row { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px dashed #cbd5e1; font-size: 14px; }
+  .slip-row { display: flex; justify-content: space-between; gap: 12px; padding: 6px 0; border-bottom: 1px dashed #cbd5e1; font-size: 14px; }
+  .slip-sub { padding-left: 16px; font-size: 13px; color: #475569; }
   .slip-total { display: flex; justify-content: space-between; padding: 12px 0 0; font-size: 17px; font-weight: 800; color: var(--primary); }
 
   @media print {
@@ -96,11 +116,10 @@
     </div>
     <div id="authMsg" class="msg hidden"></div>
 
-    <!-- SIGN IN FORM -->
     <form id="formSignIn" onsubmit="handleLogin(event)">
       <div style="margin-bottom:12px;">
         <label>ID / Email</label>
-        <input type="text" id="loginEmail" placeholder="contoh: administrator@bswgroup" required>
+        <input type="text" id="loginEmail" placeholder="contoh: administrator@bswgroup.co.id" required>
       </div>
       <div style="margin-bottom:16px;">
         <label>Password</label>
@@ -109,7 +128,6 @@
       <button type="submit" class="btn btn-primary" style="width:100%;">Masuk</button>
     </form>
 
-    <!-- SIGN UP FORM -->
     <form id="formSignUp" class="hidden" onsubmit="handleSignUp(event)">
       <div style="margin-bottom:10px;">
         <label>Nama Lengkap</label>
@@ -117,7 +135,7 @@
       </div>
       <div style="margin-bottom:10px;">
         <label>ID / Email Login</label>
-        <input type="text" id="suEmail" placeholder="contoh: budi@bswgroup" required>
+        <input type="text" id="suEmail" placeholder="contoh: budi@bswgroup.co.id" required>
       </div>
       <div style="margin-bottom:10px;">
         <label>Password Pribadi (Custom)</label>
@@ -162,7 +180,7 @@
         <h2>Input Slip Gaji Karyawan</h2>
         <div id="gajiMsg" class="msg hidden"></div>
         <form onsubmit="submitGaji(event)">
-          <div class="grid-3" style="margin-bottom:12px;">
+          <div class="grid-3" style="margin-bottom:14px;">
             <div>
               <label>Pilih Karyawan</label>
               <select id="gajiUserSelect" required></select>
@@ -179,18 +197,70 @@
               </select>
             </div>
           </div>
-          <div class="grid-3" style="margin-bottom:12px;">
-            <div><label>Gaji Pokok (Rp)</label><input type="number" id="gajiPokok" value="0" oninput="hitungTotalGaji()"></div>
-            <div><label>Tunjangan (Rp)</label><input type="number" id="gajiTunjangan" value="0" oninput="hitungTotalGaji()"></div>
-            <div><label>Bonus / Lembur (Rp)</label><input type="number" id="gajiBonus" value="0" oninput="hitungTotalGaji()"></div>
-            <div><label>Potongan Absen (Rp)</label><input type="number" id="gajiPotAbsen" value="0" oninput="hitungTotalGaji()"></div>
-            <div><label>Potongan Lain (Rp)</label><input type="number" id="gajiPotLain" value="0" oninput="hitungTotalGaji()"></div>
-            <div><label>Estimasi Gaji Bersih</label><input type="text" id="gajiTotalPreview" value="Rp 0" readonly style="font-weight:700;color:#1e40af;background:#eff6ff;"></div>
+
+          <div class="grid-2" style="margin-bottom:14px;">
+            <div>
+              <label>Gaji Pokok (Rp)</label>
+              <input type="text" inputmode="numeric" id="gajiPokok" value="0" oninput="formatNominalInput(this); hitungTotalGaji();">
+            </div>
+            <div>
+              <label>Insentif (Rp)</label>
+              <input type="text" inputmode="numeric" id="gajiInsentif" value="0" oninput="formatNominalInput(this); hitungTotalGaji();">
+            </div>
           </div>
-          <div style="margin-bottom:14px;">
-            <label>Catatan</label>
-            <input type="text" id="gajiCatatan" placeholder="Opsional">
+
+          <!-- POTONGAN ABSEN -->
+          <div class="section-box">
+            <div class="section-title">
+              <span>Potongan Absen</span>
+              <span id="totalPotAbsenLabel" style="color:var(--danger);">Total: Rp 0</span>
+            </div>
+
+            <div class="abs-cut-row">
+              <div class="abs-cut-label">Tidak Absen Masuk / Absen Pulang</div>
+              <input type="number" min="0" id="qtyTidakAbsen" value="0" placeholder="Jumlah kali" oninput="hitungTotalGaji()">
+              <div class="abs-cut-rate">x Rp 10.000</div>
+              <div class="abs-cut-sub" id="subTidakAbsen">Rp 0</div>
+            </div>
+
+            <div class="abs-cut-row">
+              <div class="abs-cut-label">Terlambat Absen Masuk</div>
+              <input type="number" min="0" id="qtyTelatMasuk" value="0" placeholder="Menit" oninput="hitungTotalGaji()">
+              <div class="abs-cut-rate">x Rp 5.000 / menit</div>
+              <div class="abs-cut-sub" id="subTelatMasuk">Rp 0</div>
+            </div>
+
+            <div class="abs-cut-row" style="margin-bottom:0;">
+              <div class="abs-cut-label">Terlambat Absen Istirahat</div>
+              <input type="number" min="0" id="qtyTelatIstirahat" value="0" placeholder="Menit" oninput="hitungTotalGaji()">
+              <div class="abs-cut-rate">x Rp 3.000 / menit</div>
+              <div class="abs-cut-sub" id="subTelatIstirahat">Rp 0</div>
+            </div>
           </div>
+
+          <!-- POTONGAN LAIN (DINAMIS + KETERANGAN) -->
+          <div class="section-box">
+            <div class="section-title">
+              <span>Potongan Lain <small style="font-weight:500;color:var(--muted);">(bisa lebih dari 1 item)</small></span>
+              <div style="display:flex;align-items:center;gap:10px;">
+                <span id="totalPotLainLabel" style="color:var(--danger);">Total: Rp 0</span>
+                <button type="button" class="btn btn-outline btn-sm" onclick="addPotonganLainRow()">+ Tambah Potongan Lain</button>
+              </div>
+            </div>
+            <div id="potonganLainContainer"></div>
+          </div>
+
+          <div class="grid-2" style="margin-bottom:14px;">
+            <div>
+              <label>Estimasi Gaji Bersih</label>
+              <input type="text" id="gajiTotalPreview" value="Rp 0" readonly style="font-weight:800;font-size:16px;color:#1e40af;background:#eff6ff;">
+            </div>
+            <div>
+              <label>Catatan</label>
+              <input type="text" id="gajiCatatan" placeholder="Opsional">
+            </div>
+          </div>
+
           <button type="submit" class="btn btn-primary">Simpan Data Gaji ke Sheet</button>
         </form>
       </div>
@@ -216,7 +286,7 @@
             <thead>
               <tr>
                 <th>Periode</th><th>Nama</th><th>Jabatan</th><th>Gaji Pokok</th>
-                <th>Tunjangan</th><th>Bonus</th><th>Potongan</th><th>Total Bersih</th><th>Status</th>
+                <th>Insentif</th><th>Pot. Absen</th><th>Pot. Lain</th><th>Rincian Potongan Lain</th><th>Total Bersih</th><th>Status</th>
               </tr>
             </thead>
             <tbody id="tbodyRekapGaji"></tbody>
@@ -276,7 +346,6 @@
         <button onclick="switchEmpTab('absen', this)">2. Absensi Harian 1 Bulan</button>
       </div>
 
-      <!-- EMP TAB 1: SLIP GAJI -->
       <div id="empTabSlip" class="card">
         <div class="grid-2 no-print" style="margin-bottom:16px;">
           <div>
@@ -291,7 +360,6 @@
         <div id="empSlipContent"></div>
       </div>
 
-      <!-- EMP TAB 2: ABSENSI 1 BULAN -->
       <div id="empTabAbsen" class="card hidden">
         <h2>Riwayat Absensi Harian (1 Bulan)</h2>
         <div class="grid-2" style="margin-bottom:14px;">
@@ -320,13 +388,95 @@
 <script>
 const API_URL = 'https://script.google.com/macros/s/AKfycbxrkN0t5K0No0Ult7GGHAdomni89bUQ6h5D4DcP09WQFIWB-TgEPUzLsaFf9raXXB_v/exec';
 
+const RATE_TIDAK_ABSEN = 10000;
+const RATE_TELAT_MASUK = 5000;
+const RATE_TELAT_ISTIRAHAT = 3000;
+
 let currentUser = null;
 let allUsers = [];
 let allGaji = [];
 let allAbsensi = [];
 
-const rp = n => 'Rp ' + (Number(n) || 0).toLocaleString('id-ID');
+const parseNum = val => {
+  const cleaned = String(val ?? '').replace(/[^0-9.-]/g, '');
+  const n = Number(cleaned);
+  return Number.isFinite(n) ? n : 0;
+};
+const fmtNum = n => (Number(n) || 0).toLocaleString('id-ID');
+const rp = n => 'Rp ' + fmtNum(n);
 const nowMonth = () => new Date().toISOString().slice(0, 7);
+
+function formatNominalInput(input) {
+  const digits = String(input.value || '').replace(/\D/g, '');
+  input.value = digits ? Number(digits).toLocaleString('id-ID') : '0';
+}
+
+function addPotonganLainRow(nominal = 0, keterangan = '') {
+  const container = document.getElementById('potonganLainContainer');
+  const row = document.createElement('div');
+  row.className = 'other-cut-row';
+  row.innerHTML = `
+    <input type="text" inputmode="numeric" class="pot-lain-nominal" value="${fmtNum(nominal)}" placeholder="Nominal (Rp)" oninput="formatNominalInput(this); hitungTotalGaji();">
+    <input type="text" class="pot-lain-ket" value="${keterangan}" placeholder="Keterangan potongan (cth: Kasbon / Seragam)">
+    <button type="button" class="btn btn-danger btn-sm" onclick="removePotonganLainRow(this)">Hapus</button>
+  `;
+  container.appendChild(row);
+  hitungTotalGaji();
+}
+
+function removePotonganLainRow(btn) {
+  const container = document.getElementById('potonganLainContainer');
+  if (container.children.length <= 1) {
+    const row = btn.parentElement;
+    row.querySelector('.pot-lain-nominal').value = '0';
+    row.querySelector('.pot-lain-ket').value = '';
+  } else {
+    btn.parentElement.remove();
+  }
+  hitungTotalGaji();
+}
+
+function getPotonganLainItems() {
+  const rows = [...document.querySelectorAll('#potonganLainContainer .other-cut-row')];
+  return rows.map(r => ({
+    nominal: parseNum(r.querySelector('.pot-lain-nominal').value),
+    keterangan: r.querySelector('.pot-lain-ket').value.trim()
+  })).filter(item => item.nominal > 0 || item.keterangan !== '');
+}
+
+function getPotonganAbsenBreakdown() {
+  const qtyTidakAbsen = Math.max(0, parseInt(document.getElementById('qtyTidakAbsen').value, 10) || 0);
+  const qtyTelatMasuk = Math.max(0, parseInt(document.getElementById('qtyTelatMasuk').value, 10) || 0);
+  const qtyTelatIstirahat = Math.max(0, parseInt(document.getElementById('qtyTelatIstirahat').value, 10) || 0);
+
+  const subTidakAbsen = qtyTidakAbsen * RATE_TIDAK_ABSEN;
+  const subTelatMasuk = qtyTelatMasuk * RATE_TELAT_MASUK;
+  const subTelatIstirahat = qtyTelatIstirahat * RATE_TELAT_ISTIRAHAT;
+  const total = subTidakAbsen + subTelatMasuk + subTelatIstirahat;
+
+  return {
+    qtyTidakAbsen, qtyTelatMasuk, qtyTelatIstirahat,
+    subTidakAbsen, subTelatMasuk, subTelatIstirahat,
+    total
+  };
+}
+
+function hitungTotalGaji() {
+  const pokok = parseNum(document.getElementById('gajiPokok').value);
+  const insentif = parseNum(document.getElementById('gajiInsentif').value);
+  const abs = getPotonganAbsenBreakdown();
+  const lainItems = getPotonganLainItems();
+  const totalLain = lainItems.reduce((acc, x) => acc + x.nominal, 0);
+
+  document.getElementById('subTidakAbsen').textContent = rp(abs.subTidakAbsen);
+  document.getElementById('subTelatMasuk').textContent = rp(abs.subTelatMasuk);
+  document.getElementById('subTelatIstirahat').textContent = rp(abs.subTelatIstirahat);
+  document.getElementById('totalPotAbsenLabel').textContent = 'Total: ' + rp(abs.total);
+  document.getElementById('totalPotLainLabel').textContent = 'Total: ' + rp(totalLain);
+
+  const bersih = pokok + insentif - abs.total - totalLain;
+  document.getElementById('gajiTotalPreview').value = rp(bersih);
+}
 
 function showMsg(elId, text, type) {
   const el = document.getElementById(elId);
@@ -406,6 +556,11 @@ function openDashboard() {
   document.getElementById('empAbsBulan').value = m;
   document.getElementById('absTanggal').value = new Date().toISOString().slice(0, 10);
 
+  if (!document.getElementById('potonganLainContainer').children.length) {
+    addPotonganLainRow(0, '');
+  }
+  hitungTotalGaji();
+
   if (currentUser.ROLE === 'admin') {
     document.getElementById('topbarTitle').textContent = 'Dashboard Administrator HRD - BSW Group';
     document.getElementById('adminView').classList.remove('hidden');
@@ -469,17 +624,19 @@ function populateUserSelects() {
   document.getElementById('filterAbsUser').innerHTML = filterOpts;
 }
 
-function hitungTotalGaji() {
-  const total = (+gajiPokok.value || 0) + (+gajiTunjangan.value || 0) + (+gajiBonus.value || 0)
-              - (+gajiPotAbsen.value || 0) - (+gajiPotLain.value || 0);
-  document.getElementById('gajiTotalPreview').value = rp(total);
-}
-
 async function submitGaji(e) {
   e.preventDefault();
   const uid = document.getElementById('gajiUserSelect').value;
   const user = allUsers.find(u => u.ID_USER === uid);
   if (!user) return showMsg('gajiMsg', 'Pilih karyawan terlebih dahulu.', 'err');
+
+  const abs = getPotonganAbsenBreakdown();
+  const lainItems = getPotonganLainItems();
+  const totalLain = lainItems.reduce((acc, x) => acc + x.nominal, 0);
+  const rincianLainText = lainItems
+    .filter(x => x.nominal > 0 || x.keterangan)
+    .map(x => `${x.keterangan || 'Potongan'}: ${rp(x.nominal)}`)
+    .join(' | ');
 
   const res = await postApi({
     action: 'saveGaji',
@@ -487,14 +644,16 @@ async function submitGaji(e) {
     id_user: user.ID_USER,
     nama_karyawan: user.NAMA_LENGKAP,
     jabatan: user.JABATAN,
-    gaji_pokok: document.getElementById('gajiPokok').value,
-    tunjangan: document.getElementById('gajiTunjangan').value,
-    bonus_lembur: document.getElementById('gajiBonus').value,
-    potongan_absen: document.getElementById('gajiPotAbsen').value,
-    potongan_lain: document.getElementById('gajiPotLain').value,
+    gaji_pokok: parseNum(document.getElementById('gajiPokok').value),
+    insentif: parseNum(document.getElementById('gajiInsentif').value),
+    potongan_absen: abs.total,
+    absen_detail: JSON.stringify(abs),
+    potongan_lain: totalLain,
+    potongan_lain_detail: rincianLainText,
     status: document.getElementById('gajiStatus').value,
     catatan: document.getElementById('gajiCatatan').value
   });
+
   if (res.ok) {
     showMsg('gajiMsg', `Slip gaji tersimpan! Total Bersih: ${rp(res.total)}`, 'ok');
     loadAllData();
@@ -509,19 +668,21 @@ function renderRekapGaji() {
   const rows = allGaji.filter(g => (!bln || g.PERIODE_BULAN === bln) && (!uid || g.ID_USER === uid));
   const tbody = document.getElementById('tbodyRekapGaji');
   if (!rows.length) {
-    tbody.innerHTML = '<tr><td colspan="9" style="text-align:center;color:#64748b;">Tidak ada data gaji.</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="10" style="text-align:center;color:#64748b;">Tidak ada data gaji.</td></tr>';
     return;
   }
   tbody.innerHTML = rows.map(g => {
-    const pot = (Number(String(g.POTONGAN_ABSEN).replace(/[^0-9.-]/g,'')) || 0) + (Number(String(g.POTONGAN_LAIN).replace(/[^0-9.-]/g,'')) || 0);
+    const insentifVal = g.INSENTIF || g.TUNJANGAN || '0';
+    const potLainDetail = g.POTONGAN_LAIN_DETAIL || g.CATATAN || '-';
     return `<tr>
       <td>${g.PERIODE_BULAN}</td>
       <td><b>${g.NAMA_KARYAWAN}</b></td>
       <td>${g.JABATAN}</td>
       <td>${g.GAJI_POKOK}</td>
-      <td>${g.TUNJANGAN}</td>
-      <td>${g.BONUS_LEMBUR}</td>
-      <td>${rp(pot)}</td>
+      <td>${insentifVal}</td>
+      <td>${g.POTONGAN_ABSEN}</td>
+      <td>${g.POTONGAN_LAIN}</td>
+      <td>${potLainDetail}</td>
       <td><b>${g.TOTAL_GAJI_BERSIH}</b></td>
       <td><span class="badge b-paid">${g.STATUS}</span></td>
     </tr>`;
@@ -580,6 +741,22 @@ function renderEmpSlip() {
     el.innerHTML = `<div class="msg err">Belum ada slip gaji untuk periode ${bln}.</div>`;
     return;
   }
+
+  let absHtml = `<div class="slip-row"><span>Potongan Absen</span><span style="color:#b91c1c;">- ${g.POTONGAN_ABSEN}</span></div>`;
+  if (g.ABSEN_DETAIL) {
+    try {
+      const d = JSON.parse(g.ABSEN_DETAIL);
+      absHtml += `
+        <div class="slip-row slip-sub"><span>Tidak Absen Masuk / Pulang (${d.qtyTidakAbsen}x)</span><span>- ${rp(d.subTidakAbsen)}</span></div>
+        <div class="slip-row slip-sub"><span>Terlambat Absen Masuk (${d.qtyTelatMasuk} menit)</span><span>- ${rp(d.subTelatMasuk)}</span></div>
+        <div class="slip-row slip-sub"><span>Terlambat Absen Istirahat (${d.qtyTelatIstirahat} menit)</span><span>- ${rp(d.subTelatIstirahat)}</span></div>
+      `;
+    } catch (_) {}
+  }
+
+  const insentifVal = g.INSENTIF || g.TUNJANGAN || 'Rp 0';
+  const lainDetail = g.POTONGAN_LAIN_DETAIL ? ` (${g.POTONGAN_LAIN_DETAIL})` : '';
+
   el.innerHTML = `
     <div class="slip-box">
       <div class="slip-header">
@@ -590,10 +767,9 @@ function renderEmpSlip() {
         <b>Nama:</b> ${g.NAMA_KARYAWAN} &nbsp;|&nbsp; <b>Jabatan:</b> ${g.JABATAN} &nbsp;|&nbsp; <b>Status:</b> ${g.STATUS}
       </div>
       <div class="slip-row"><span>Gaji Pokok</span><span>${g.GAJI_POKOK}</span></div>
-      <div class="slip-row"><span>Tunjangan</span><span>${g.TUNJANGAN}</span></div>
-      <div class="slip-row"><span>Bonus / Lembur</span><span>${g.BONUS_LEMBUR}</span></div>
-      <div class="slip-row"><span>Potongan Absen</span><span style="color:#b91c1c;">- ${g.POTONGAN_ABSEN}</span></div>
-      <div class="slip-row"><span>Potongan Lain</span><span style="color:#b91c1c;">- ${g.POTONGAN_LAIN}</span></div>
+      <div class="slip-row"><span>Insentif</span><span>${insentifVal}</span></div>
+      ${absHtml}
+      <div class="slip-row"><span>Potongan Lain${lainDetail}</span><span style="color:#b91c1c;">- ${g.POTONGAN_LAIN}</span></div>
       <div class="slip-total"><span>TOTAL GAJI BERSIH</span><span>${g.TOTAL_GAJI_BERSIH}</span></div>
       ${g.CATATAN ? `<p style="font-size:12px;color:#64748b;margin-top:12px;">Catatan: ${g.CATATAN}</p>` : ''}
     </div>
