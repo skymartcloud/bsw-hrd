@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Dashboard HRD & Penggajian - BSW Group</title>
 <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
 <style>
   :root {
     --primary: #1e40af;
@@ -48,6 +49,7 @@
   .section-title { font-size: 13px; font-weight: 700; color: #1e293b; margin-bottom: 10px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
   .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; }
   .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 14px; }
+  .grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; }
   label { display: block; font-size: 12px; font-weight: 600; margin-bottom: 5px; color: #334155; }
   input, select, textarea { width: 100%; padding: 9px 11px; border: 1px solid var(--border); border-radius: 8px; font-size: 14px; background: #fff; }
   input:focus, select:focus, textarea:focus { outline: 2px solid #bfdbfe; border-color: var(--primary); }
@@ -55,6 +57,7 @@
   .btn-sm { padding: 6px 11px; font-size: 12px; border-radius: 7px; }
   .btn-primary { background: var(--primary); color: #fff; }
   .btn-primary:hover { background: var(--primary-hover); }
+  .btn-success { background: #0f766e; color: #fff; }
   .btn-outline { background: #fff; color: var(--text); border: 1px solid var(--border); }
   .btn-danger { background: var(--danger-bg); color: var(--danger); }
   .msg { padding: 10px 12px; border-radius: 8px; font-size: 13px; margin-bottom: 12px; }
@@ -86,11 +89,30 @@
   .b-izin, .b-sakit { background: var(--warn-bg); color: var(--warn); }
   .b-alpha { background: var(--danger-bg); color: var(--danger); }
 
+  /* Tambahan Accordion Per Tanggal (Karyawan) */
+  .date-accordion { border: 1px solid var(--border); border-radius: 10px; margin-bottom: 10px; overflow: hidden; background: #fff; }
+  .date-header { width: 100%; border: none; background: #f8fafc; padding: 12px 16px; display: flex; justify-content: space-between; align-items: center; cursor: pointer; text-align: left; font-size: 14px; }
+  .date-header:hover { background: #eff6ff; }
+  .date-body { padding: 12px 16px; border-top: 1px solid var(--border); }
+
+  /* Tambahan Summary Keterlambatan */
+  .summary-strip { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; margin-top: 14px; }
+  .summary-tile { background: #f8fafc; border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; }
+  .summary-tile small { display: block; color: var(--muted); font-size: 12px; }
+  .summary-tile strong { font-size: 18px; color: var(--text); }
+
+  /* Slip Gaji Modern */
   .slip-box { border: 2px solid #1e293b; border-radius: 10px; padding: 24px; background: #fff; }
   .slip-header { display: flex; justify-content: space-between; border-bottom: 2px solid #1e293b; padding-bottom: 12px; margin-bottom: 16px; }
-  .slip-row { display: flex; justify-content: space-between; gap: 12px; padding: 6px 0; border-bottom: 1px dashed #cbd5e1; font-size: 14px; }
+  .slip-modern { border-radius: 14px; overflow: hidden; border: 1px solid #cbd5e1; background: #fff; box-shadow: 0 10px 25px rgba(15,23,42,.06); }
+  .slip-banner { background: linear-gradient(135deg, #0f172a 0%, #1e40af 100%); color: #fff; padding: 22px 26px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; }
+  .slip-banner h2 { margin: 0; font-size: 21px; letter-spacing: .5px; }
+  .slip-body { padding: 24px 26px; }
+  .slip-meta { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; background: #f8fafc; border: 1px solid var(--border); border-radius: 10px; padding: 14px; margin-bottom: 18px; font-size: 13px; }
+  .slip-row { display: flex; justify-content: space-between; gap: 12px; padding: 9px 0; border-bottom: 1px dashed #cbd5e1; font-size: 14px; }
   .slip-sub { padding-left: 16px; font-size: 13px; color: #475569; }
   .slip-total { display: flex; justify-content: space-between; padding: 12px 0 0; font-size: 17px; font-weight: 800; color: var(--primary); }
+  .slip-total-box { margin-top: 16px; background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 10px; padding: 14px 18px; display: flex; justify-content: space-between; align-items: center; font-size: 18px; font-weight: 800; color: var(--primary); }
 
   @media print {
     .no-print { display: none !important; }
@@ -158,6 +180,7 @@
   <div class="topbar no-print">
     <div class="topbar-title" id="topbarTitle">Dashboard HRD - BSW Group</div>
     <div class="topbar-user">
+      <span id="syncStatus" style="font-size:12px;color:#15803d;">Sync Sheet Aktif</span>
       <span id="userLabel"></span>
       <button class="btn btn-danger" onclick="logout()" style="padding:6px 12px;font-size:12px;">Keluar</button>
     </div>
@@ -295,10 +318,14 @@
 
         <div class="card">
           <h2>Data Absensi Bulanan & Rincian Harian (Semua Karyawan)</h2>
-          <div class="grid-3" style="margin-bottom:14px;">
+          <div class="grid-4" style="margin-bottom:14px;">
             <div><label>Filter Bulan (Cut-Off)</label><input type="month" id="filterAbsBulan" onchange="renderAdminAbsensi()"></div>
+            <div><label>Filter Tanggal</label><input type="date" id="filterAbsTanggal" onchange="renderAdminAbsensi()"></div>
             <div><label>Filter Karyawan</label><select id="filterAbsUser" onchange="renderAdminAbsensi()"></select></div>
-            <div style="display:flex;align-items:flex-end;"><button class="btn btn-outline" onclick="loadAllData()">Refresh Data</button></div>
+            <div style="display:flex;align-items:flex-end;gap:8px;">
+              <button class="btn btn-outline btn-sm" onclick="document.getElementById('filterAbsTanggal').value='';renderAdminAbsensi();">Reset Tgl</button>
+              <button class="btn btn-outline btn-sm" onclick="loadAllData()">Refresh Data</button>
+            </div>
           </div>
           <div class="table-wrap">
             <table>
@@ -308,6 +335,7 @@
               <tbody id="tbodyAdminAbsensi"></tbody>
             </table>
           </div>
+          <div id="adminLateSummary" class="summary-strip"></div>
         </div>
       </div>
     </div>
@@ -322,7 +350,8 @@
       <div id="empTabSlip" class="card">
         <div class="grid-2 no-print" style="margin-bottom:16px;">
           <div><label>Pilih Periode Bulan</label><input type="month" id="empSlipBulan" onchange="renderEmpSlip()"></div>
-          <div style="display:flex;align-items:flex-end;gap:8px;">
+          <div style="display:flex;align-items:flex-end;gap:8px;flex-wrap:wrap;">
+            <button class="btn btn-success" onclick="downloadSlipPdf()">Download PDF</button>
             <button class="btn btn-primary" onclick="window.print()">Cetak Slip Gaji (A4)</button>
             <button class="btn btn-outline" onclick="loadAllData()">Refresh</button>
           </div>
@@ -331,20 +360,18 @@
       </div>
 
       <div id="empTabAbsen" class="card hidden">
-        <h2>Riwayat Absensi Harian Saya (Cut-Off 1 Bulan)</h2>
-        <div class="grid-2" style="margin-bottom:14px;">
+        <h2>Riwayat Absensi Harian Saya (Klik Tanggal untuk Rincian)</h2>
+        <div class="grid-4" style="margin-bottom:14px;">
           <div><label>Pilih Periode Bulan</label><input type="month" id="empAbsBulan" onchange="renderEmpAbsensi()"></div>
-          <div style="display:flex;align-items:flex-end;"><button class="btn btn-outline" onclick="loadAllData()">Refresh Data</button></div>
+          <div><label>Filter Tanggal</label><input type="date" id="empAbsTanggal" onchange="renderEmpAbsensi()"></div>
+          <div style="display:flex;align-items:flex-end;gap:8px;">
+            <button class="btn btn-outline btn-sm" onclick="document.getElementById('empAbsTanggal').value='';renderEmpAbsensi();">Reset Tgl</button>
+            <button class="btn btn-outline btn-sm" onclick="loadAllData()">Refresh Data</button>
+          </div>
         </div>
         <div id="empAbsSummary" style="margin-bottom:12px;font-size:14px;font-weight:600;"></div>
-        <div class="table-wrap">
-          <table>
-            <thead>
-              <tr><th>Tanggal</th><th>Shift Kerja</th><th>Datang</th><th>Pulang</th><th>Durasi</th><th>Evaluasi Rules</th></tr>
-            </thead>
-            <tbody id="tbodyEmpAbsensi"></tbody>
-          </table>
-        </div>
+        <div id="empAbsAccordion"></div>
+        <div id="empLateSummary" class="summary-strip"></div>
       </div>
     </div>
   </div>
@@ -388,12 +415,20 @@ function evaluateShiftRules(shiftText, datang, pulang) {
   const pMin = toMinutes(pulang);
   let datangStatus = 'netral';
   let pulangStatus = 'netral';
+  let telatMasukMenit = 0;
+  let telatIstirahatMenit = 0;
   let notes = [];
 
   if (s.includes('PAGI 1') && !s.includes('WEEKEND')) {
     if (dMin !== null) {
-      if (dMin > 7 * 60 + 35) { datangStatus = 'merah'; notes.push('Terlambat > 07:35'); }
-      else { datangStatus = 'hijau'; }
+      const limit = 7 * 60 + 35;
+      if (dMin > limit) {
+        datangStatus = 'merah';
+        telatMasukMenit += (dMin - limit);
+        notes.push(`Terlambat > 07:35 (${dMin - limit} mnt)`);
+      } else {
+        datangStatus = 'hijau';
+      }
     }
     if (pMin !== null) {
       if (pMin < 10 * 60) { pulangStatus = 'merah'; notes.push('Istirahat < 10:00'); }
@@ -401,8 +436,14 @@ function evaluateShiftRules(shiftText, datang, pulang) {
     }
   } else if (s.includes('SIANG I') || s.includes('SIANG 1')) {
     if (dMin !== null) {
-      if (dMin > 14 * 60) { datangStatus = 'merah'; notes.push('Masuk > 14:00'); }
-      else { datangStatus = 'hijau'; }
+      const limit = 14 * 60;
+      if (dMin > limit) {
+        datangStatus = 'merah';
+        telatIstirahatMenit += (dMin - limit);
+        notes.push(`Masuk > 14:00 (${dMin - limit} mnt)`);
+      } else {
+        datangStatus = 'hijau';
+      }
     }
     if (pMin !== null && pMin < 18 * 60 + 30) {
       pulangStatus = 'merah'; notes.push('Pulang < 18:30');
@@ -412,8 +453,14 @@ function evaluateShiftRules(shiftText, datang, pulang) {
     if (pMin !== null && pMin >= 19 * 60) { pulangStatus = 'hijau'; }
   } else if (s.includes('PAGI 2')) {
     if (dMin !== null) {
-      if (dMin > 9 * 60 + 30) { datangStatus = 'merah'; notes.push('Terlambat > 09:30'); }
-      else { datangStatus = 'hijau'; }
+      const limit = 9 * 60 + 30;
+      if (dMin > limit) {
+        datangStatus = 'merah';
+        telatMasukMenit += (dMin - limit);
+        notes.push(`Terlambat > 09:30 (${dMin - limit} mnt)`);
+      } else {
+        datangStatus = 'hijau';
+      }
     }
   } else if (s.includes('MALAM 2')) {
     if (dMin !== null && dMin > 18 * 60 + 35) { datangStatus = 'merah'; notes.push('Masuk malam 2 lewat'); }
@@ -421,8 +468,10 @@ function evaluateShiftRules(shiftText, datang, pulang) {
   }
 
   if (dMin !== null && dMin > 14 * 60 + 30 && dMin < 17 * 60) {
+    const diff = dMin - (14 * 60 + 30);
     datangStatus = 'merah';
-    notes.push('Kembali > 14:30');
+    telatIstirahatMenit += diff;
+    notes.push(`Kembali > 14:30 (${diff} mnt)`);
   }
 
   const warna = (datangStatus === 'merah' || pulangStatus === 'merah') ? 'merah'
@@ -432,8 +481,53 @@ function evaluateShiftRules(shiftText, datang, pulang) {
     datangStatus,
     pulangStatus,
     warna,
+    telatMasukMenit,
+    telatIstirahatMenit,
     label: notes.length ? notes.join(', ') : (warna === 'hijau' ? 'Sesuai Rules' : 'Normal')
   };
+}
+
+function normalizeNameTokens(name) {
+  return String(name || '')
+    .toLowerCase()
+    .replace(/\bbsw\b/gi, ' ')
+    .replace(/[^a-z0-9\s]/g, ' ')
+    .split(/\s+/)
+    .filter(Boolean);
+}
+
+function isSameEmployee(row, user) {
+  if (!user) return false;
+  const rId = String(row.ID_USER || row.id_user || '').trim().toLowerCase();
+  if (rId && rId === String(user.ID_USER || '').trim().toLowerCase()) return true;
+
+  const rTokens = normalizeNameTokens(row.NAMA_KARYAWAN || row.nama_karyawan || '');
+  const uTokens = normalizeNameTokens(user.NAMA_LENGKAP || '');
+  if (!rTokens.length || !uTokens.length) return false;
+
+  return rTokens[0] === uTokens[0] || uTokens.some(t => rTokens.includes(t) && t.length >= 4);
+}
+
+function renderLateSummaryBox(targetId, rows) {
+  let masukMnt = 0, istirahatMnt = 0;
+  rows.forEach(a => {
+    const ev = evaluateShiftRules(
+      a.SHIFT_KERJA || a.shift_kerja || '',
+      a.JAM_DATANG || a.jam_datang || a.JAM_MASUK || '',
+      a.JAM_PULANG || a.jam_pulang || ''
+    );
+    masukMnt += ev.telatMasukMenit;
+    istirahatMnt += ev.telatIstirahatMenit;
+  });
+  const totalMnt = masukMnt + istirahatMnt;
+  const estimasiDenda = (masukMnt * RATE_TELAT_MASUK) + (istirahatMnt * RATE_TELAT_ISTIRAHAT);
+
+  document.getElementById(targetId).innerHTML = `
+    <div class="summary-tile"><small>Total Terlambat Jam Masuk</small><strong style="color:var(--danger);">${masukMnt} menit</strong></div>
+    <div class="summary-tile"><small>Total Terlambat Jam Istirahat</small><strong style="color:var(--danger);">${istirahatMnt} menit</strong></div>
+    <div class="summary-tile"><small>Akumulasi Menit Terlambat</small><strong>${totalMnt} menit</strong></div>
+    <div class="summary-tile"><small>Estimasi Potongan Menit</small><strong style="color:var(--primary);">${rp(estimasiDenda)}</strong></div>
+  `;
 }
 
 function addPotonganLainRow(nominal = 0, keterangan = '') {
@@ -522,7 +616,7 @@ async function postApi(payload) {
 }
 
 async function getApi(action) {
-  const res = await fetch(API_URL + '?action=' + action + '&t=' + Date.now());
+  const res = await fetch(API_URL + '?action=' + action + '&t=' + Date.now(), { cache: 'no-store' });
   return res.json();
 }
 
@@ -612,7 +706,13 @@ function switchEmpTab(tab, btn) {
   document.getElementById('empTabAbsen').classList.toggle('hidden', tab !== 'absen');
 }
 
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden && currentUser) loadAllData();
+});
+
 async function loadAllData() {
+  const syncEl = document.getElementById('syncStatus');
+  if (syncEl) syncEl.textContent = 'Menyinkronkan...';
   try {
     const [uRes, gRes, aRes] = await Promise.all([
       getApi('getUsers'),
@@ -622,8 +722,10 @@ async function loadAllData() {
     if (uRes.ok) allUsers = uRes.data.filter(u => String(u.ROLE).toLowerCase() === 'karyawan');
     if (gRes.ok) allGaji = gRes.data;
     if (aRes.ok) allAbsensi = aRes.data;
+    if (syncEl) syncEl.textContent = 'Sync Sheet Aktif';
   } catch (err) {
     console.error('Gagal memuat data:', err);
+    if (syncEl) syncEl.textContent = 'Gagal Sync';
   }
 
   populateUserSelects();
@@ -644,14 +746,6 @@ function populateUserSelects() {
   document.getElementById('filterAbsUser').innerHTML = filterOpts;
 }
 
-function isSameEmployee(row, user) {
-  const rId = String(row.ID_USER || row.id_user || '').trim().toLowerCase();
-  if (rId && rId === String(user.ID_USER || '').trim().toLowerCase()) return true;
-  const rName = String(row.NAMA_KARYAWAN || row.nama_karyawan || '').toLowerCase().replace(/\s*bsw$/i, '').trim();
-  const uName = String(user.NAMA_LENGKAP || '').toLowerCase().trim();
-  return rName && (uName.includes(rName) || rName.includes(uName.split(' ')[0]));
-}
-
 function handleExcelUpload(e) {
   const file = e.target.files[0];
   if (!file) return;
@@ -669,10 +763,7 @@ function handleExcelUpload(e) {
       const durasi = String(r['Durasi'] || '').trim();
       const terlambat = String(r['Terlambat'] || '').trim();
       const evalRes = evaluateShiftRules(shift, datang, pulang);
-      const matchedUser = allUsers.find(u =>
-        pegawai.toLowerCase().includes(String(u.NAMA_LENGKAP).toLowerCase().split(' ')[0]) ||
-        String(u.NAMA_LENGKAP).toLowerCase().includes(pegawai.replace(/\s*bsw$/i, '').trim().toLowerCase())
-      );
+      const matchedUser = allUsers.find(u => isSameEmployee({ NAMA_KARYAWAN: pegawai }, u));
       return {
         tanggal,
         periode_bulan: tanggal.slice(0, 7),
@@ -779,17 +870,21 @@ function renderRekapGaji() {
 
 function renderAdminAbsensi() {
   const bln = document.getElementById('filterAbsBulan').value;
+  const tgl = document.getElementById('filterAbsTanggal').value;
   const uid = document.getElementById('filterAbsUser').value;
   const selectedUser = allUsers.find(u => u.ID_USER === uid);
   const rows = allAbsensi.filter(a => {
-    const p = a.PERIODE_BULAN || a.periode_bulan || String(a.TANGGAL || a.tanggal || '').slice(0, 7);
+    const rawTgl = String(a.TANGGAL || a.tanggal || '').slice(0, 10);
+    const p = a.PERIODE_BULAN || a.periode_bulan || rawTgl.slice(0, 7);
     const okBln = !bln || p === bln;
+    const okTgl = !tgl || rawTgl === tgl;
     const okUser = !selectedUser || isSameEmployee(a, selectedUser);
-    return okBln && okUser;
+    return okBln && okTgl && okUser;
   });
   const tbody = document.getElementById('tbodyAdminAbsensi');
   if (!rows.length) {
     tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;color:#64748b;">Tidak ada data absensi.</td></tr>';
+    document.getElementById('adminLateSummary').innerHTML = '';
     return;
   }
   tbody.innerHTML = rows.map(a => {
@@ -814,6 +909,7 @@ function renderAdminAbsensi() {
       <td><span class="badge ${bCls}">${ev.label}</span></td>
     </tr>`;
   }).join('');
+  renderLateSummaryBox('adminLateSummary', rows);
 }
 
 function renderEmpSlip() {
@@ -825,7 +921,7 @@ function renderEmpSlip() {
     return;
   }
 
-  let absHtml = `<div class="slip-row"><span>Potongan Absen</span><span style="color:#b91c1c;">- ${g.POTONGAN_ABSEN}</span></div>`;
+  let absHtml = `<div class="slip-row"><span>Potongan Absen</span><span style="color:#b91c1c;font-weight:700;">- ${g.POTONGAN_ABSEN}</span></div>`;
   if (g.ABSEN_DETAIL) {
     try {
       const d = JSON.parse(g.ABSEN_DETAIL);
@@ -841,29 +937,51 @@ function renderEmpSlip() {
   const lainDetail = g.POTONGAN_LAIN_DETAIL ? ` (${g.POTONGAN_LAIN_DETAIL})` : '';
 
   el.innerHTML = `
-    <div class="slip-box">
-      <div class="slip-header">
-        <div><h2 style="margin:0;">BSW GROUP</h2><small>Slip Gaji Karyawan</small></div>
-        <div style="text-align:right;"><b>${g.ID_SLIP}</b><br><small>Periode: ${g.PERIODE_BULAN}</small></div>
+    <div id="slipPdfArea" class="slip-modern">
+      <div class="slip-banner">
+        <div><h2>BSW GROUP</h2><div style="font-size:13px;opacity:.9;">Slip Gaji Resmi Karyawan</div></div>
+        <div style="text-align:right;"><div style="font-weight:700;">${g.ID_SLIP}</div><div style="font-size:13px;opacity:.9;">Periode: ${g.PERIODE_BULAN}</div></div>
       </div>
-      <div style="margin-bottom:14px;font-size:14px;">
-        <b>Nama:</b> ${g.NAMA_KARYAWAN} &nbsp;|&nbsp; <b>Jabatan:</b> ${g.JABATAN} &nbsp;|&nbsp; <b>Status:</b> ${g.STATUS}
+      <div class="slip-body">
+        <div class="slip-meta">
+          <div><b>Nama:</b><br>${g.NAMA_KARYAWAN}</div>
+          <div><b>Jabatan:</b><br>${g.JABATAN || '-'}</div>
+          <div><b>Status:</b><br><span class="badge b-paid">${g.STATUS}</span></div>
+        </div>
+        <div class="slip-row"><span>Gaji Pokok</span><b>${g.GAJI_POKOK}</b></div>
+        <div class="slip-row"><span>Insentif</span><b>${insentifVal}</b></div>
+        ${absHtml}
+        <div class="slip-row"><span>Potongan Lain${lainDetail}</span><span style="color:#b91c1c;font-weight:700;">- ${g.POTONGAN_LAIN}</span></div>
+        <div class="slip-total-box"><span>TOTAL GAJI BERSIH</span><span>${g.TOTAL_GAJI_BERSIH}</span></div>
+        ${g.CATATAN ? `<p style="font-size:12px;color:#64748b;margin-top:14px;">Catatan: ${g.CATATAN}</p>` : ''}
       </div>
-      <div class="slip-row"><span>Gaji Pokok</span><span>${g.GAJI_POKOK}</span></div>
-      <div class="slip-row"><span>Insentif</span><span>${insentifVal}</span></div>
-      ${absHtml}
-      <div class="slip-row"><span>Potongan Lain${lainDetail}</span><span style="color:#b91c1c;">- ${g.POTONGAN_LAIN}</span></div>
-      <div class="slip-total"><span>TOTAL GAJI BERSIH</span><span>${g.TOTAL_GAJI_BERSIH}</span></div>
-      ${g.CATATAN ? `<p style="font-size:12px;color:#64748b;margin-top:12px;">Catatan: ${g.CATATAN}</p>` : ''}
     </div>
   `;
 }
 
+function downloadSlipPdf() {
+  const area = document.getElementById('slipPdfArea');
+  if (!area) return;
+  if (typeof html2pdf !== 'undefined') {
+    html2pdf().set({
+      margin: 10,
+      filename: `Slip-Gaji-${currentUser.NAMA_LENGKAP}-${document.getElementById('empSlipBulan').value}.pdf`,
+      image: { type: 'jpeg', quality: 0.98 },
+      html2canvas: { scale: 2 },
+      jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
+    }).from(area).save();
+  } else {
+    window.print();
+  }
+}
+
 function renderEmpAbsensi() {
   const bln = document.getElementById('empAbsBulan').value;
+  const tglFilter = document.getElementById('empAbsTanggal').value;
   const rows = allAbsensi.filter(a => {
-    const p = a.PERIODE_BULAN || a.periode_bulan || String(a.TANGGAL || a.tanggal || '').slice(0, 7);
-    return (!bln || p === bln) && isSameEmployee(a, currentUser);
+    const rawTgl = String(a.TANGGAL || a.tanggal || '').slice(0, 10);
+    const p = a.PERIODE_BULAN || a.periode_bulan || rawTgl.slice(0, 7);
+    return (!bln || p === bln) && (!tglFilter || rawTgl === tglFilter) && isSameEmployee(a, currentUser);
   });
   const evals = rows.map(a => evaluateShiftRules(
     a.SHIFT_KERJA || a.shift_kerja || '',
@@ -874,30 +992,62 @@ function renderEmpAbsensi() {
   const hijauCount = evals.filter(x => x.warna === 'hijau').length;
   document.getElementById('empAbsSummary').textContent = `Cut-Off ${bln}: Total ${rows.length} shift | Hijau/Sesuai ${hijauCount} | Merah/Terlambat ${merahCount}`;
 
-  const tbody = document.getElementById('tbodyEmpAbsensi');
+  const wrap = document.getElementById('empAbsAccordion');
   if (!rows.length) {
-    tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:#64748b;">Belum ada riwayat absensi untuk akun Anda pada bulan ini.</td></tr>';
+    wrap.innerHTML = `<div class="msg err">Belum ada riwayat absensi untuk akun <b>${currentUser.NAMA_LENGKAP}</b> pada filter ini.</div>`;
+    document.getElementById('empLateSummary').innerHTML = '';
     return;
   }
-  tbody.innerHTML = rows.map((a, idx) => {
-    const ev = evals[idx];
-    const shift = a.SHIFT_KERJA || a.shift_kerja || '';
-    const datang = a.JAM_DATANG || a.jam_datang || a.JAM_MASUK || '';
-    const pulang = a.JAM_PULANG || a.jam_pulang || '';
-    const durasi = a.DURASI || a.durasi || '';
-    const trCls = ev.warna === 'merah' ? 'row-merah' : (ev.warna === 'hijau' ? 'row-hijau' : '');
-    const dCls = ev.datangStatus === 'merah' ? 'cell-merah' : (ev.datangStatus === 'hijau' ? 'cell-hijau' : '');
-    const pCls = ev.pulangStatus === 'merah' ? 'cell-merah' : (ev.pulangStatus === 'hijau' ? 'cell-hijau' : '');
-    const bCls = ev.warna === 'merah' ? 'b-alpha' : (ev.warna === 'hijau' ? 'b-hadir' : 'b-izin');
-    return `<tr class="${trCls}">
-      <td>${a.TANGGAL || a.tanggal || ''}</td>
-      <td>${shift}</td>
-      <td class="${dCls}">${datang}</td>
-      <td class="${pCls}">${pulang}</td>
-      <td>${durasi}</td>
-      <td><span class="badge ${bCls}">${ev.label}</span></td>
-    </tr>`;
+
+  const grouped = {};
+  rows.forEach((a, idx) => {
+    const d = String(a.TANGGAL || a.tanggal || '').slice(0, 10) || 'Tanpa Tanggal';
+    if (!grouped[d]) grouped[d] = [];
+    grouped[d].push({ row: a, ev: evals[idx] });
+  });
+
+  const dates = Object.keys(grouped).sort().reverse();
+  wrap.innerHTML = dates.map((d, i) => {
+    const items = grouped[d];
+    const hasRed = items.some(x => x.ev.warna === 'merah');
+    const statusBadge = hasRed
+      ? '<span class="badge b-alpha">Ada Terlambat</span>'
+      : '<span class="badge b-hadir">Sesuai Rules</span>';
+    const bodyRows = items.map(({ row: a, ev }) => {
+      const shift = a.SHIFT_KERJA || a.shift_kerja || '';
+      const datang = a.JAM_DATANG || a.jam_datang || a.JAM_MASUK || '';
+      const pulang = a.JAM_PULANG || a.jam_pulang || '';
+      const durasi = a.DURASI || a.durasi || '';
+      const dCls = ev.datangStatus === 'merah' ? 'cell-merah' : (ev.datangStatus === 'hijau' ? 'cell-hijau' : '');
+      const pCls = ev.pulangStatus === 'merah' ? 'cell-merah' : (ev.pulangStatus === 'hijau' ? 'cell-hijau' : '');
+      return `<tr class="${ev.warna === 'merah' ? 'row-merah' : (ev.warna === 'hijau' ? 'row-hijau' : '')}">
+        <td>${shift}</td><td class="${dCls}">${datang}</td><td class="${pCls}">${pulang}</td><td>${durasi}</td><td>${ev.label}</td>
+      </tr>`;
+    }).join('');
+
+    return `
+      <div class="date-accordion">
+        <button type="button" class="date-header" onclick="toggleDateBody('dateBody_${i}')">
+          <span><b>${d}</b> <small style="color:var(--muted);">(${items.length} shift — klik untuk detail)</small></span>
+          ${statusBadge}
+        </button>
+        <div id="dateBody_${i}" class="date-body ${i === 0 ? '' : 'hidden'}">
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Shift Kerja</th><th>Datang</th><th>Pulang</th><th>Durasi</th><th>Evaluasi</th></tr></thead>
+              <tbody>${bodyRows}</tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    `;
   }).join('');
+
+  renderLateSummaryBox('empLateSummary', rows);
+}
+
+function toggleDateBody(id) {
+  document.getElementById(id).classList.toggle('hidden');
 }
 </script>
 </body>
