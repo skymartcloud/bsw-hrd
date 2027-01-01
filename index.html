@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Dashboard HRD & Penggajian - BSW Group</title>
+<script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
 <style>
   :root {
     --primary: #1e40af;
@@ -14,13 +15,16 @@
     --muted: #64748b;
     --border: #e2e8f0;
     --success: #15803d;
+    --success-bg: #dcfce7;
     --danger: #b91c1c;
+    --danger-bg: #fee2e2;
     --warn: #b45309;
+    --warn-bg: #fef3c7;
   }
   * { box-sizing: border-box; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; }
   body { margin: 0; background: var(--bg); color: var(--text); }
   .hidden { display: none !important; }
-  .container { max-width: 1120px; margin: 0 auto; padding: 20px; }
+  .container { max-width: 1180px; margin: 0 auto; padding: 20px; }
 
   .auth-wrap { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 20px; }
   .auth-card { width: 100%; max-width: 420px; background: var(--card); border-radius: 14px; padding: 28px; box-shadow: 0 10px 30px rgba(15,23,42,.08); border: 1px solid var(--border); }
@@ -52,10 +56,10 @@
   .btn-primary { background: var(--primary); color: #fff; }
   .btn-primary:hover { background: var(--primary-hover); }
   .btn-outline { background: #fff; color: var(--text); border: 1px solid var(--border); }
-  .btn-danger { background: #fee2e2; color: var(--danger); }
+  .btn-danger { background: var(--danger-bg); color: var(--danger); }
   .msg { padding: 10px 12px; border-radius: 8px; font-size: 13px; margin-bottom: 12px; }
-  .msg.ok { background: #dcfce7; color: var(--success); }
-  .msg.err { background: #fee2e2; color: var(--danger); }
+  .msg.ok { background: var(--success-bg); color: var(--success); }
+  .msg.err { background: var(--danger-bg); color: var(--danger); }
 
   .abs-cut-row { display: grid; grid-template-columns: 1.5fr 110px auto 150px; gap: 8px; align-items: center; margin-bottom: 8px; font-size: 13px; }
   .abs-cut-label { font-weight: 600; color: #334155; }
@@ -73,10 +77,14 @@
   table { width: 100%; border-collapse: collapse; font-size: 13px; }
   th, td { padding: 10px 12px; border-bottom: 1px solid var(--border); text-align: left; white-space: nowrap; }
   th { background: #f8fafc; font-weight: 700; color: #334155; }
+  tr.row-merah { background: #fef2f2; }
+  tr.row-hijau { background: #f0fdf4; }
+  .cell-merah { color: var(--danger); font-weight: 700; background: var(--danger-bg); }
+  .cell-hijau { color: var(--success); font-weight: 700; background: var(--success-bg); }
   .badge { padding: 3px 8px; border-radius: 99px; font-size: 11px; font-weight: 700; }
-  .b-hadir, .b-paid { background: #dcfce7; color: var(--success); }
-  .b-izin, .b-sakit { background: #fef3c7; color: var(--warn); }
-  .b-alpha { background: #fee2e2; color: var(--danger); }
+  .b-hadir, .b-paid { background: var(--success-bg); color: var(--success); }
+  .b-izin, .b-sakit { background: var(--warn-bg); color: var(--warn); }
+  .b-alpha { background: var(--danger-bg); color: var(--danger); }
 
   .slip-box { border: 2px solid #1e293b; border-radius: 10px; padding: 24px; background: #fff; }
   .slip-header { display: flex; justify-content: space-between; border-bottom: 2px solid #1e293b; padding-bottom: 12px; margin-bottom: 16px; }
@@ -156,11 +164,12 @@
   </div>
 
   <div class="container">
+    <!-- ADMIN -->
     <div id="adminView" class="hidden">
       <div class="nav-tabs no-print">
         <button class="active" onclick="switchAdminTab('inputGaji', this)">1. Input Gaji Karyawan</button>
         <button onclick="switchAdminTab('rekapGaji', this)">2. Data Rekapan Gaji</button>
-        <button onclick="switchAdminTab('dataAbsensi', this)">3. Data Absensi & Harian</button>
+        <button onclick="switchAdminTab('dataAbsensi', this)">3. Data Absensi & Upload Excel</button>
       </div>
 
       <div id="admTabInputGaji" class="card">
@@ -269,40 +278,32 @@
 
       <div id="admTabDataAbsensi" class="hidden">
         <div class="card">
-          <h2>Input Absensi Harian Karyawan</h2>
+          <h2>Upload File Excel Absensi Harian (.xlsx)</h2>
           <div id="absMsg" class="msg hidden"></div>
-          <form onsubmit="submitAbsensi(event)">
-            <div class="grid-3" style="margin-bottom:12px;">
-              <div><label>Pilih Karyawan</label><select id="absUserSelect" required></select></div>
-              <div><label>Tanggal</label><input type="date" id="absTanggal" required></div>
-              <div>
-                <label>Status Kehadiran</label>
-                <select id="absStatus">
-                  <option value="Hadir">Hadir</option>
-                  <option value="Izin">Izin</option>
-                  <option value="Sakit">Sakit</option>
-                  <option value="Alpha">Alpha</option>
-                </select>
-              </div>
-              <div><label>Jam Masuk</label><input type="time" id="absMasuk" value="08:00"></div>
-              <div><label>Jam Pulang</label><input type="time" id="absPulang" value="17:00"></div>
-              <div><label>Keterangan</label><input type="text" id="absKet" placeholder="Opsional"></div>
+          <div class="grid-2" style="align-items:end;">
+            <div>
+              <label>Pilih File Excel (presence_by_date_*.xlsx)</label>
+              <input type="file" id="excelAbsensiInput" accept=".xlsx,.xls,.csv" onchange="handleExcelUpload(event)">
             </div>
-            <button type="submit" class="btn btn-primary">Simpan Absensi ke Sheet</button>
-          </form>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button type="button" class="btn btn-primary" onclick="saveParsedExcelToSheet()">Simpan Hasil Upload ke Sheet</button>
+              <button type="button" class="btn btn-outline" onclick="clearExcelPreview()">Reset Preview</button>
+            </div>
+          </div>
+          <div id="excelPreviewInfo" style="margin-top:10px;font-size:13px;color:var(--muted);"></div>
         </div>
 
         <div class="card">
-          <h2>Data Absensi Bulanan & Rincian Harian</h2>
+          <h2>Data Absensi Bulanan & Rincian Harian (Semua Karyawan)</h2>
           <div class="grid-3" style="margin-bottom:14px;">
-            <div><label>Filter Bulan</label><input type="month" id="filterAbsBulan" onchange="renderAdminAbsensi()"></div>
+            <div><label>Filter Bulan (Cut-Off)</label><input type="month" id="filterAbsBulan" onchange="renderAdminAbsensi()"></div>
             <div><label>Filter Karyawan</label><select id="filterAbsUser" onchange="renderAdminAbsensi()"></select></div>
             <div style="display:flex;align-items:flex-end;"><button class="btn btn-outline" onclick="loadAllData()">Refresh Data</button></div>
           </div>
           <div class="table-wrap">
             <table>
               <thead>
-                <tr><th>Tanggal</th><th>Nama</th><th>Jam Masuk</th><th>Jam Pulang</th><th>Status</th><th>Keterangan</th></tr>
+                <tr><th>Tanggal</th><th>Pegawai</th><th>Shift Kerja</th><th>Datang</th><th>Pulang</th><th>Durasi</th><th>Terlambat</th><th>Evaluasi Rules</th></tr>
               </thead>
               <tbody id="tbodyAdminAbsensi"></tbody>
             </table>
@@ -311,6 +312,7 @@
       </div>
     </div>
 
+    <!-- KARYAWAN -->
     <div id="empView" class="hidden">
       <div class="nav-tabs no-print">
         <button class="active" onclick="switchEmpTab('slip', this)">1. Lihat Slip Gaji</button>
@@ -329,7 +331,7 @@
       </div>
 
       <div id="empTabAbsen" class="card hidden">
-        <h2>Riwayat Absensi Harian (1 Bulan)</h2>
+        <h2>Riwayat Absensi Harian Saya (Cut-Off 1 Bulan)</h2>
         <div class="grid-2" style="margin-bottom:14px;">
           <div><label>Pilih Periode Bulan</label><input type="month" id="empAbsBulan" onchange="renderEmpAbsensi()"></div>
           <div style="display:flex;align-items:flex-end;"><button class="btn btn-outline" onclick="loadAllData()">Refresh Data</button></div>
@@ -338,7 +340,7 @@
         <div class="table-wrap">
           <table>
             <thead>
-              <tr><th>Tanggal</th><th>Jam Masuk</th><th>Jam Pulang</th><th>Status</th><th>Keterangan</th></tr>
+              <tr><th>Tanggal</th><th>Shift Kerja</th><th>Datang</th><th>Pulang</th><th>Durasi</th><th>Evaluasi Rules</th></tr>
             </thead>
             <tbody id="tbodyEmpAbsensi"></tbody>
           </table>
@@ -359,6 +361,7 @@ let currentUser = null;
 let allUsers = [];
 let allGaji = [];
 let allAbsensi = [];
+let parsedExcelRows = [];
 
 const parseNum = val => {
   const digits = String(val ?? '').replace(/[^\d-]/g, '');
@@ -371,6 +374,66 @@ const nowMonth = () => new Date().toISOString().slice(0, 7);
 
 function formatNominalInput(input) {
   input.value = fmtNum(input.value);
+}
+
+function toMinutes(hhmm) {
+  const m = String(hhmm || '').match(/(\d{1,2}):(\d{2})/);
+  if (!m) return null;
+  return parseInt(m[1], 10) * 60 + parseInt(m[2], 10);
+}
+
+function evaluateShiftRules(shiftText, datang, pulang) {
+  const s = String(shiftText || '').toUpperCase();
+  const dMin = toMinutes(datang);
+  const pMin = toMinutes(pulang);
+  let datangStatus = 'netral';
+  let pulangStatus = 'netral';
+  let notes = [];
+
+  if (s.includes('PAGI 1') && !s.includes('WEEKEND')) {
+    if (dMin !== null) {
+      if (dMin > 7 * 60 + 35) { datangStatus = 'merah'; notes.push('Terlambat > 07:35'); }
+      else { datangStatus = 'hijau'; }
+    }
+    if (pMin !== null) {
+      if (pMin < 10 * 60) { pulangStatus = 'merah'; notes.push('Istirahat < 10:00'); }
+      else { pulangStatus = 'hijau'; }
+    }
+  } else if (s.includes('SIANG I') || s.includes('SIANG 1')) {
+    if (dMin !== null) {
+      if (dMin > 14 * 60) { datangStatus = 'merah'; notes.push('Masuk > 14:00'); }
+      else { datangStatus = 'hijau'; }
+    }
+    if (pMin !== null && pMin < 18 * 60 + 30) {
+      pulangStatus = 'merah'; notes.push('Pulang < 18:30');
+    }
+  } else if (s.includes('MALAM 1')) {
+    if (dMin !== null && dMin > 19 * 60 + 5) { datangStatus = 'merah'; notes.push('Masuk malam lewat'); }
+    if (pMin !== null && pMin >= 19 * 60) { pulangStatus = 'hijau'; }
+  } else if (s.includes('PAGI 2')) {
+    if (dMin !== null) {
+      if (dMin > 9 * 60 + 30) { datangStatus = 'merah'; notes.push('Terlambat > 09:30'); }
+      else { datangStatus = 'hijau'; }
+    }
+  } else if (s.includes('MALAM 2')) {
+    if (dMin !== null && dMin > 18 * 60 + 35) { datangStatus = 'merah'; notes.push('Masuk malam 2 lewat'); }
+    if (pMin !== null && pMin >= 18 * 60 + 30) { pulangStatus = 'hijau'; }
+  }
+
+  if (dMin !== null && dMin > 14 * 60 + 30 && dMin < 17 * 60) {
+    datangStatus = 'merah';
+    notes.push('Kembali > 14:30');
+  }
+
+  const warna = (datangStatus === 'merah' || pulangStatus === 'merah') ? 'merah'
+    : ((datangStatus === 'hijau' || pulangStatus === 'hijau') ? 'hijau' : 'netral');
+
+  return {
+    datangStatus,
+    pulangStatus,
+    warna,
+    label: notes.length ? notes.join(', ') : (warna === 'hijau' ? 'Sesuai Rules' : 'Normal')
+  };
 }
 
 function addPotonganLainRow(nominal = 0, keterangan = '') {
@@ -505,12 +568,10 @@ function openDashboard() {
   document.getElementById('userLabel').textContent = `${currentUser.NAMA_LENGKAP} (${String(currentUser.ROLE).toUpperCase()})`;
 
   const m = nowMonth();
-  document.getElementById('gajiPeriode').value = m;
-  document.getElementById('filterRekapBulan').value = m;
-  document.getElementById('filterAbsBulan').value = m;
-  document.getElementById('empSlipBulan').value = m;
-  document.getElementById('empAbsBulan').value = m;
-  document.getElementById('absTanggal').value = new Date().toISOString().slice(0, 10);
+  ['gajiPeriode','filterRekapBulan','filterAbsBulan','empSlipBulan','empAbsBulan'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.value = m;
+  });
 
   if (!document.getElementById('potonganLainContainer').children.length) {
     addPotonganLainRow(0, '');
@@ -578,10 +639,80 @@ async function loadAllData() {
 function populateUserSelects() {
   const opts = allUsers.map(u => `<option value="${u.ID_USER}">${u.NAMA_LENGKAP} (${u.JABATAN || 'Staff'})</option>`).join('');
   document.getElementById('gajiUserSelect').innerHTML = opts || '<option value="">Belum ada karyawan</option>';
-  document.getElementById('absUserSelect').innerHTML = opts || '<option value="">Belum ada karyawan</option>';
   const filterOpts = '<option value="">Semua Karyawan</option>' + opts;
   document.getElementById('filterRekapUser').innerHTML = filterOpts;
   document.getElementById('filterAbsUser').innerHTML = filterOpts;
+}
+
+function isSameEmployee(row, user) {
+  const rId = String(row.ID_USER || row.id_user || '').trim().toLowerCase();
+  if (rId && rId === String(user.ID_USER || '').trim().toLowerCase()) return true;
+  const rName = String(row.NAMA_KARYAWAN || row.nama_karyawan || '').toLowerCase().replace(/\s*bsw$/i, '').trim();
+  const uName = String(user.NAMA_LENGKAP || '').toLowerCase().trim();
+  return rName && (uName.includes(rName) || rName.includes(uName.split(' ')[0]));
+}
+
+function handleExcelUpload(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = function(evt) {
+    const wb = XLSX.read(evt.target.result, { type: 'array' });
+    const ws = wb.Sheets[wb.SheetNames[0]];
+    const rows = XLSX.utils.sheet_to_json(ws, { defval: '' });
+    parsedExcelRows = rows.map(r => {
+      const tanggal = String(r['Tanggal'] || '').slice(0, 10);
+      const pegawai = String(r['Pegawai'] || '').trim();
+      const shift = String(r['Shift kerja'] || '').trim();
+      const datang = String(r['Datang'] || '').trim();
+      const pulang = String(r['Pulang'] || '').trim();
+      const durasi = String(r['Durasi'] || '').trim();
+      const terlambat = String(r['Terlambat'] || '').trim();
+      const evalRes = evaluateShiftRules(shift, datang, pulang);
+      const matchedUser = allUsers.find(u =>
+        pegawai.toLowerCase().includes(String(u.NAMA_LENGKAP).toLowerCase().split(' ')[0]) ||
+        String(u.NAMA_LENGKAP).toLowerCase().includes(pegawai.replace(/\s*bsw$/i, '').trim().toLowerCase())
+      );
+      return {
+        tanggal,
+        periode_bulan: tanggal.slice(0, 7),
+        id_user: matchedUser ? matchedUser.ID_USER : '',
+        nama_karyawan: pegawai,
+        shift_kerja: shift,
+        jam_datang: datang,
+        jam_pulang: pulang,
+        durasi,
+        terlambat_excel: terlambat,
+        status_rules: evalRes.label,
+        warna_status: evalRes.warna,
+        datang_status: evalRes.datangStatus,
+        pulang_status: evalRes.pulangStatus
+      };
+    });
+    document.getElementById('excelPreviewInfo').textContent = `Terbaca ${parsedExcelRows.length} baris dari "${file.name}". Klik "Simpan Hasil Upload ke Sheet" untuk menyimpan.`;
+    allAbsensi = [...parsedExcelRows, ...allAbsensi];
+    renderAdminAbsensi();
+  };
+  reader.readAsArrayBuffer(file);
+}
+
+async function saveParsedExcelToSheet() {
+  if (!parsedExcelRows.length) return showMsg('absMsg', 'Pilih file Excel terlebih dahulu.', 'err');
+  const res = await postApi({ action: 'importAbsensiExcel', rows: parsedExcelRows });
+  if (res.ok) {
+    showMsg('absMsg', `Berhasil menyimpan ${res.inserted || parsedExcelRows.length} baris absensi ke Google Sheet.`, 'ok');
+    parsedExcelRows = [];
+    loadAllData();
+  } else {
+    showMsg('absMsg', res.error || 'Gagal menyimpan.', 'err');
+  }
+}
+
+function clearExcelPreview() {
+  parsedExcelRows = [];
+  document.getElementById('excelAbsensiInput').value = '';
+  document.getElementById('excelPreviewInfo').textContent = '';
+  loadAllData();
 }
 
 async function submitGaji(e) {
@@ -646,53 +777,48 @@ function renderRekapGaji() {
   }).join('');
 }
 
-async function submitAbsensi(e) {
-  e.preventDefault();
-  const uid = document.getElementById('absUserSelect').value;
-  const user = allUsers.find(u => u.ID_USER === uid);
-  if (!user) return showMsg('absMsg', 'Pilih karyawan terlebih dahulu.', 'err');
-
-  const res = await postApi({
-    action: 'saveAbsensi',
-    id_user: user.ID_USER,
-    nama_karyawan: user.NAMA_LENGKAP,
-    tanggal: document.getElementById('absTanggal').value,
-    jam_masuk: document.getElementById('absMasuk').value,
-    jam_pulang: document.getElementById('absPulang').value,
-    status_kehadiran: document.getElementById('absStatus').value,
-    keterangan: document.getElementById('absKet').value
-  });
-  if (res.ok) {
-    showMsg('absMsg', 'Data absensi berhasil disimpan!', 'ok');
-    loadAllData();
-  } else {
-    showMsg('absMsg', res.error, 'err');
-  }
-}
-
 function renderAdminAbsensi() {
   const bln = document.getElementById('filterAbsBulan').value;
   const uid = document.getElementById('filterAbsUser').value;
-  const rows = allAbsensi.filter(a => (!bln || a.PERIODE_BULAN === bln) && (!uid || a.ID_USER === uid));
+  const selectedUser = allUsers.find(u => u.ID_USER === uid);
+  const rows = allAbsensi.filter(a => {
+    const p = a.PERIODE_BULAN || a.periode_bulan || String(a.TANGGAL || a.tanggal || '').slice(0, 7);
+    const okBln = !bln || p === bln;
+    const okUser = !selectedUser || isSameEmployee(a, selectedUser);
+    return okBln && okUser;
+  });
   const tbody = document.getElementById('tbodyAdminAbsensi');
   if (!rows.length) {
-    tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:#64748b;">Tidak ada data absensi.</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;color:#64748b;">Tidak ada data absensi.</td></tr>';
     return;
   }
   tbody.innerHTML = rows.map(a => {
-    const cls = a.STATUS_KEHADIRAN === 'Hadir' ? 'b-hadir' : (a.STATUS_KEHADIRAN === 'Alpha' ? 'b-alpha' : 'b-izin');
-    return `<tr>
-      <td>${a.TANGGAL}</td><td><b>${a.NAMA_KARYAWAN}</b></td>
-      <td>${a.JAM_MASUK}</td><td>${a.JAM_PULANG}</td>
-      <td><span class="badge ${cls}">${a.STATUS_KEHADIRAN}</span></td>
-      <td>${a.KETERANGAN}</td>
+    const shift = a.SHIFT_KERJA || a.shift_kerja || '';
+    const datang = a.JAM_DATANG || a.jam_datang || a.JAM_MASUK || '';
+    const pulang = a.JAM_PULANG || a.jam_pulang || '';
+    const durasi = a.DURASI || a.durasi || '';
+    const telat = a.TERLAMBAT_EXCEL || a.terlambat_excel || '';
+    const ev = evaluateShiftRules(shift, datang, pulang);
+    const trCls = ev.warna === 'merah' ? 'row-merah' : (ev.warna === 'hijau' ? 'row-hijau' : '');
+    const dCls = ev.datangStatus === 'merah' ? 'cell-merah' : (ev.datangStatus === 'hijau' ? 'cell-hijau' : '');
+    const pCls = ev.pulangStatus === 'merah' ? 'cell-merah' : (ev.pulangStatus === 'hijau' ? 'cell-hijau' : '');
+    const bCls = ev.warna === 'merah' ? 'b-alpha' : (ev.warna === 'hijau' ? 'b-hadir' : 'b-izin');
+    return `<tr class="${trCls}">
+      <td>${a.TANGGAL || a.tanggal || ''}</td>
+      <td><b>${a.NAMA_KARYAWAN || a.nama_karyawan || ''}</b></td>
+      <td>${shift}</td>
+      <td class="${dCls}">${datang}</td>
+      <td class="${pCls}">${pulang}</td>
+      <td>${durasi}</td>
+      <td>${telat}</td>
+      <td><span class="badge ${bCls}">${ev.label}</span></td>
     </tr>`;
   }).join('');
 }
 
 function renderEmpSlip() {
   const bln = document.getElementById('empSlipBulan').value;
-  const g = allGaji.find(x => x.ID_USER === currentUser.ID_USER && x.PERIODE_BULAN === bln);
+  const g = allGaji.find(x => isSameEmployee(x, currentUser) && x.PERIODE_BULAN === bln);
   const el = document.getElementById('empSlipContent');
   if (!g) {
     el.innerHTML = `<div class="msg err">Belum ada slip gaji untuk periode ${bln}.</div>`;
@@ -735,22 +861,41 @@ function renderEmpSlip() {
 
 function renderEmpAbsensi() {
   const bln = document.getElementById('empAbsBulan').value;
-  const rows = allAbsensi.filter(a => a.ID_USER === currentUser.ID_USER && a.PERIODE_BULAN === bln);
-  const hadir = rows.filter(r => r.STATUS_KEHADIRAN === 'Hadir').length;
-  const izin = rows.filter(r => r.STATUS_KEHADIRAN === 'Izin' || r.STATUS_KEHADIRAN === 'Sakit').length;
-  const alpha = rows.filter(r => r.STATUS_KEHADIRAN === 'Alpha').length;
-  document.getElementById('empAbsSummary').textContent = `Ringkasan Bulan ${bln}: Hadir ${hadir} | Izin/Sakit ${izin} | Alpha ${alpha}`;
+  const rows = allAbsensi.filter(a => {
+    const p = a.PERIODE_BULAN || a.periode_bulan || String(a.TANGGAL || a.tanggal || '').slice(0, 7);
+    return (!bln || p === bln) && isSameEmployee(a, currentUser);
+  });
+  const evals = rows.map(a => evaluateShiftRules(
+    a.SHIFT_KERJA || a.shift_kerja || '',
+    a.JAM_DATANG || a.jam_datang || a.JAM_MASUK || '',
+    a.JAM_PULANG || a.jam_pulang || ''
+  ));
+  const merahCount = evals.filter(x => x.warna === 'merah').length;
+  const hijauCount = evals.filter(x => x.warna === 'hijau').length;
+  document.getElementById('empAbsSummary').textContent = `Cut-Off ${bln}: Total ${rows.length} shift | Hijau/Sesuai ${hijauCount} | Merah/Terlambat ${merahCount}`;
 
   const tbody = document.getElementById('tbodyEmpAbsensi');
   if (!rows.length) {
-    tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:#64748b;">Belum ada riwayat absensi bulan ini.</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:#64748b;">Belum ada riwayat absensi untuk akun Anda pada bulan ini.</td></tr>';
     return;
   }
-  tbody.innerHTML = rows.map(a => {
-    const cls = a.STATUS_KEHADIRAN === 'Hadir' ? 'b-hadir' : (a.STATUS_KEHADIRAN === 'Alpha' ? 'b-alpha' : 'b-izin');
-    return `<tr>
-      <td>${a.TANGGAL}</td><td>${a.JAM_MASUK}</td><td>${a.JAM_PULANG}</td>
-      <td><span class="badge ${cls}">${a.STATUS_KEHADIRAN}</span></td><td>${a.KETERANGAN}</td>
+  tbody.innerHTML = rows.map((a, idx) => {
+    const ev = evals[idx];
+    const shift = a.SHIFT_KERJA || a.shift_kerja || '';
+    const datang = a.JAM_DATANG || a.jam_datang || a.JAM_MASUK || '';
+    const pulang = a.JAM_PULANG || a.jam_pulang || '';
+    const durasi = a.DURASI || a.durasi || '';
+    const trCls = ev.warna === 'merah' ? 'row-merah' : (ev.warna === 'hijau' ? 'row-hijau' : '');
+    const dCls = ev.datangStatus === 'merah' ? 'cell-merah' : (ev.datangStatus === 'hijau' ? 'cell-hijau' : '');
+    const pCls = ev.pulangStatus === 'merah' ? 'cell-merah' : (ev.pulangStatus === 'hijau' ? 'cell-hijau' : '');
+    const bCls = ev.warna === 'merah' ? 'b-alpha' : (ev.warna === 'hijau' ? 'b-hadir' : 'b-izin');
+    return `<tr class="${trCls}">
+      <td>${a.TANGGAL || a.tanggal || ''}</td>
+      <td>${shift}</td>
+      <td class="${dCls}">${datang}</td>
+      <td class="${pCls}">${pulang}</td>
+      <td>${durasi}</td>
+      <td><span class="badge ${bCls}">${ev.label}</span></td>
     </tr>`;
   }).join('');
 }
