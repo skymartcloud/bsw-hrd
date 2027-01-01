@@ -22,7 +22,6 @@
   .hidden { display: none !important; }
   .container { max-width: 1120px; margin: 0 auto; padding: 20px; }
 
-  /* Auth Card */
   .auth-wrap { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 20px; }
   .auth-card { width: 100%; max-width: 420px; background: var(--card); border-radius: 14px; padding: 28px; box-shadow: 0 10px 30px rgba(15,23,42,.08); border: 1px solid var(--border); }
   .auth-brand { text-align: center; margin-bottom: 20px; }
@@ -32,7 +31,6 @@
   .auth-tabs button { padding: 10px; border: 1px solid var(--border); background: #f8fafc; border-radius: 8px; cursor: pointer; font-weight: 600; color: var(--muted); }
   .auth-tabs button.active { background: var(--primary); color: #fff; border-color: var(--primary); }
 
-  /* Header & Tabs */
   .topbar { background: var(--card); border-bottom: 1px solid var(--border); padding: 14px 20px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; }
   .topbar-title { font-weight: 700; font-size: 17px; color: var(--primary); }
   .topbar-user { font-size: 13px; color: var(--muted); display: flex; align-items: center; gap: 12px; }
@@ -40,7 +38,6 @@
   .nav-tabs button { padding: 10px 16px; border: 1px solid var(--border); background: var(--card); border-radius: 8px; cursor: pointer; font-weight: 600; color: var(--muted); }
   .nav-tabs button.active { background: var(--primary); color: #fff; border-color: var(--primary); }
 
-  /* Cards & Forms */
   .card { background: var(--card); border-radius: 12px; padding: 20px; border: 1px solid var(--border); box-shadow: 0 2px 10px rgba(15,23,42,.04); margin-bottom: 18px; }
   .card h2 { margin: 0 0 14px; font-size: 17px; }
   .section-box { background: #f8fafc; border: 1px solid var(--border); border-radius: 10px; padding: 14px; margin-bottom: 14px; }
@@ -60,7 +57,6 @@
   .msg.ok { background: #dcfce7; color: var(--success); }
   .msg.err { background: #fee2e2; color: var(--danger); }
 
-  /* Potongan Absen Rows */
   .abs-cut-row { display: grid; grid-template-columns: 1.5fr 110px auto 150px; gap: 8px; align-items: center; margin-bottom: 8px; font-size: 13px; }
   .abs-cut-label { font-weight: 600; color: #334155; }
   .abs-cut-rate { color: var(--muted); font-size: 12px; white-space: nowrap; }
@@ -70,13 +66,9 @@
     .abs-cut-sub { grid-column: span 2; text-align: left; }
   }
 
-  /* Potongan Lain Rows */
   .other-cut-row { display: grid; grid-template-columns: 1fr 1.4fr auto; gap: 8px; align-items: center; margin-bottom: 8px; }
-  @media (max-width: 640px) {
-    .other-cut-row { grid-template-columns: 1fr; }
-  }
+  @media (max-width: 640px) { .other-cut-row { grid-template-columns: 1fr; } }
 
-  /* Tables */
   .table-wrap { overflow-x: auto; }
   table { width: 100%; border-collapse: collapse; font-size: 13px; }
   th, td { padding: 10px 12px; border-bottom: 1px solid var(--border); text-align: left; white-space: nowrap; }
@@ -86,7 +78,6 @@
   .b-izin, .b-sakit { background: #fef3c7; color: var(--warn); }
   .b-alpha { background: #fee2e2; color: var(--danger); }
 
-  /* Slip Gaji Box */
   .slip-box { border: 2px solid #1e293b; border-radius: 10px; padding: 24px; background: #fff; }
   .slip-header { display: flex; justify-content: space-between; border-bottom: 2px solid #1e293b; padding-bottom: 12px; margin-bottom: 16px; }
   .slip-row { display: flex; justify-content: space-between; gap: 12px; padding: 6px 0; border-bottom: 1px dashed #cbd5e1; font-size: 14px; }
@@ -103,7 +94,6 @@
 </head>
 <body>
 
-<!-- AUTH SECTION -->
 <div id="authSection" class="auth-wrap">
   <div class="auth-card">
     <div class="auth-brand">
@@ -156,7 +146,6 @@
   </div>
 </div>
 
-<!-- APP SECTION -->
 <div id="appSection" class="hidden">
   <div class="topbar no-print">
     <div class="topbar-title" id="topbarTitle">Dashboard HRD - BSW Group</div>
@@ -167,7 +156,6 @@
   </div>
 
   <div class="container">
-    <!-- ADMIN DASHBOARD -->
     <div id="adminView" class="hidden">
       <div class="nav-tabs no-print">
         <button class="active" onclick="switchAdminTab('inputGaji', this)">1. Input Gaji Karyawan</button>
@@ -175,7 +163,6 @@
         <button onclick="switchAdminTab('dataAbsensi', this)">3. Data Absensi & Harian</button>
       </div>
 
-      <!-- TAB 1: INPUT GAJI -->
       <div id="admTabInputGaji" class="card">
         <h2>Input Slip Gaji Karyawan</h2>
         <div id="gajiMsg" class="msg hidden"></div>
@@ -209,36 +196,31 @@
             </div>
           </div>
 
-          <!-- POTONGAN ABSEN -->
           <div class="section-box">
             <div class="section-title">
               <span>Potongan Absen</span>
               <span id="totalPotAbsenLabel" style="color:var(--danger);">Total: Rp 0</span>
             </div>
-
             <div class="abs-cut-row">
               <div class="abs-cut-label">Tidak Absen Masuk / Absen Pulang</div>
-              <input type="number" min="0" id="qtyTidakAbsen" value="0" placeholder="Jumlah kali" oninput="hitungTotalGaji()">
+              <input type="number" min="0" id="qtyTidakAbsen" value="0" oninput="hitungTotalGaji()">
               <div class="abs-cut-rate">x Rp 10.000</div>
               <div class="abs-cut-sub" id="subTidakAbsen">Rp 0</div>
             </div>
-
             <div class="abs-cut-row">
               <div class="abs-cut-label">Terlambat Absen Masuk</div>
-              <input type="number" min="0" id="qtyTelatMasuk" value="0" placeholder="Menit" oninput="hitungTotalGaji()">
+              <input type="number" min="0" id="qtyTelatMasuk" value="0" oninput="hitungTotalGaji()">
               <div class="abs-cut-rate">x Rp 5.000 / menit</div>
               <div class="abs-cut-sub" id="subTelatMasuk">Rp 0</div>
             </div>
-
             <div class="abs-cut-row" style="margin-bottom:0;">
               <div class="abs-cut-label">Terlambat Absen Istirahat</div>
-              <input type="number" min="0" id="qtyTelatIstirahat" value="0" placeholder="Menit" oninput="hitungTotalGaji()">
+              <input type="number" min="0" id="qtyTelatIstirahat" value="0" oninput="hitungTotalGaji()">
               <div class="abs-cut-rate">x Rp 3.000 / menit</div>
               <div class="abs-cut-sub" id="subTelatIstirahat">Rp 0</div>
             </div>
           </div>
 
-          <!-- POTONGAN LAIN (DINAMIS + KETERANGAN) -->
           <div class="section-box">
             <div class="section-title">
               <span>Potongan Lain <small style="font-weight:500;color:var(--muted);">(bisa lebih dari 1 item)</small></span>
@@ -265,21 +247,12 @@
         </form>
       </div>
 
-      <!-- TAB 2: REKAP GAJI -->
       <div id="admTabRekapGaji" class="card hidden">
         <h2>Rekapan Gaji Karyawan (Per Bulan & Per Karyawan)</h2>
         <div class="grid-3" style="margin-bottom:14px;">
-          <div>
-            <label>Filter Bulan</label>
-            <input type="month" id="filterRekapBulan" onchange="renderRekapGaji()">
-          </div>
-          <div>
-            <label>Filter Karyawan</label>
-            <select id="filterRekapUser" onchange="renderRekapGaji()"></select>
-          </div>
-          <div style="display:flex;align-items:flex-end;">
-            <button class="btn btn-outline" onclick="loadAllData()">Refresh Data</button>
-          </div>
+          <div><label>Filter Bulan</label><input type="month" id="filterRekapBulan" onchange="renderRekapGaji()"></div>
+          <div><label>Filter Karyawan</label><select id="filterRekapUser" onchange="renderRekapGaji()"></select></div>
+          <div style="display:flex;align-items:flex-end;"><button class="btn btn-outline" onclick="loadAllData()">Refresh Data</button></div>
         </div>
         <div class="table-wrap">
           <table>
@@ -294,7 +267,6 @@
         </div>
       </div>
 
-      <!-- TAB 3: DATA ABSENSI -->
       <div id="admTabDataAbsensi" class="hidden">
         <div class="card">
           <h2>Input Absensi Harian Karyawan</h2>
@@ -339,7 +311,6 @@
       </div>
     </div>
 
-    <!-- EMPLOYEE DASHBOARD -->
     <div id="empView" class="hidden">
       <div class="nav-tabs no-print">
         <button class="active" onclick="switchEmpTab('slip', this)">1. Lihat Slip Gaji</button>
@@ -348,10 +319,7 @@
 
       <div id="empTabSlip" class="card">
         <div class="grid-2 no-print" style="margin-bottom:16px;">
-          <div>
-            <label>Pilih Periode Bulan</label>
-            <input type="month" id="empSlipBulan" onchange="renderEmpSlip()">
-          </div>
+          <div><label>Pilih Periode Bulan</label><input type="month" id="empSlipBulan" onchange="renderEmpSlip()"></div>
           <div style="display:flex;align-items:flex-end;gap:8px;">
             <button class="btn btn-primary" onclick="window.print()">Cetak Slip Gaji (A4)</button>
             <button class="btn btn-outline" onclick="loadAllData()">Refresh</button>
@@ -363,13 +331,8 @@
       <div id="empTabAbsen" class="card hidden">
         <h2>Riwayat Absensi Harian (1 Bulan)</h2>
         <div class="grid-2" style="margin-bottom:14px;">
-          <div>
-            <label>Pilih Periode Bulan</label>
-            <input type="month" id="empAbsBulan" onchange="renderEmpAbsensi()">
-          </div>
-          <div style="display:flex;align-items:flex-end;">
-            <button class="btn btn-outline" onclick="loadAllData()">Refresh Data</button>
-          </div>
+          <div><label>Pilih Periode Bulan</label><input type="month" id="empAbsBulan" onchange="renderEmpAbsensi()"></div>
+          <div style="display:flex;align-items:flex-end;"><button class="btn btn-outline" onclick="loadAllData()">Refresh Data</button></div>
         </div>
         <div id="empAbsSummary" style="margin-bottom:12px;font-size:14px;font-weight:600;"></div>
         <div class="table-wrap">
@@ -402,17 +365,12 @@ const parseNum = val => {
   const n = parseInt(digits, 10);
   return Number.isFinite(n) ? n : 0;
 };
-
-const fmtNum = n => {
-  const num = parseNum(n);
-  return num.toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.');
-};
-
+const fmtNum = n => parseNum(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.');
 const rp = n => 'Rp ' + fmtNum(n);
+const nowMonth = () => new Date().toISOString().slice(0, 7);
 
 function formatNominalInput(input) {
-  const num = parseNum(input.value);
-  input.value = fmtNum(num);
+  input.value = fmtNum(input.value);
 }
 
 function addPotonganLainRow(nominal = 0, keterangan = '') {
@@ -441,8 +399,7 @@ function removePotonganLainRow(btn) {
 }
 
 function getPotonganLainItems() {
-  const rows = [...document.querySelectorAll('#potonganLainContainer .other-cut-row')];
-  return rows.map(r => ({
+  return [...document.querySelectorAll('#potonganLainContainer .other-cut-row')].map(r => ({
     nominal: parseNum(r.querySelector('.pot-lain-nominal').value),
     keterangan: r.querySelector('.pot-lain-ket').value.trim()
   })).filter(item => item.nominal > 0 || item.keterangan !== '');
@@ -458,11 +415,7 @@ function getPotonganAbsenBreakdown() {
   const subTelatIstirahat = qtyTelatIstirahat * RATE_TELAT_ISTIRAHAT;
   const total = subTidakAbsen + subTelatMasuk + subTelatIstirahat;
 
-  return {
-    qtyTidakAbsen, qtyTelatMasuk, qtyTelatIstirahat,
-    subTidakAbsen, subTelatMasuk, subTelatIstirahat,
-    total
-  };
+  return { qtyTidakAbsen, qtyTelatMasuk, qtyTelatIstirahat, subTidakAbsen, subTelatMasuk, subTelatIstirahat, total };
 }
 
 function hitungTotalGaji() {
@@ -478,8 +431,7 @@ function hitungTotalGaji() {
   document.getElementById('totalPotAbsenLabel').textContent = 'Total: ' + rp(abs.total);
   document.getElementById('totalPotLainLabel').textContent = 'Total: ' + rp(totalLain);
 
-  const bersih = pokok + insentif - abs.total - totalLain;
-  document.getElementById('gajiTotalPreview').value = rp(bersih);
+  document.getElementById('gajiTotalPreview').value = rp(pokok + insentif - abs.total - totalLain);
 }
 
 function showMsg(elId, text, type) {
@@ -523,7 +475,7 @@ async function handleLogin(e) {
     currentUser = data.user;
     openDashboard();
   } catch (err) {
-    showMsg('authMsg', 'Gagal terhubung ke server. Periksa izin akses Web App Apps Script.', 'err');
+    showMsg('authMsg', 'Gagal terhubung ke server.', 'err');
   }
 }
 
@@ -543,14 +495,14 @@ async function handleSignUp(e) {
     document.getElementById('formSignUp').reset();
     switchAuthTab('signin');
   } catch (err) {
-    showMsg('authMsg', 'Gagal mendaftar. Periksa koneksi & izin akses Web App.', 'err');
+    showMsg('authMsg', 'Gagal mendaftar.', 'err');
   }
 }
 
 function openDashboard() {
   document.getElementById('authSection').classList.add('hidden');
   document.getElementById('appSection').classList.remove('hidden');
-  document.getElementById('userLabel').textContent = `${currentUser.NAMA_LENGKAP} (${currentUser.ROLE.toUpperCase()})`;
+  document.getElementById('userLabel').textContent = `${currentUser.NAMA_LENGKAP} (${String(currentUser.ROLE).toUpperCase()})`;
 
   const m = nowMonth();
   document.getElementById('gajiPeriode').value = m;
@@ -565,8 +517,8 @@ function openDashboard() {
   }
   hitungTotalGaji();
 
-  if (currentUser.ROLE === 'admin') {
-    document.getElementById('topbarTitle').textContent = 'Dashboard Administrator HRD - BSW Group';
+  if (String(currentUser.ROLE).toLowerCase() === 'admin') {
+    document.getElementById('topbarTitle').textContent = 'Dashboard HRD - BSW Group';
     document.getElementById('adminView').classList.remove('hidden');
     document.getElementById('empView').classList.add('hidden');
   } else {
@@ -600,17 +552,21 @@ function switchEmpTab(tab, btn) {
 }
 
 async function loadAllData() {
-  const [uRes, gRes, aRes] = await Promise.all([
-    getApi('getUsers'),
-    getApi('getGaji'),
-    getApi('getAbsensi')
-  ]);
-  if (uRes.ok) allUsers = uRes.data.filter(u => u.ROLE === 'karyawan');
-  if (gRes.ok) allGaji = gRes.data;
-  if (aRes.ok) allAbsensi = aRes.data;
+  try {
+    const [uRes, gRes, aRes] = await Promise.all([
+      getApi('getUsers'),
+      getApi('getGaji'),
+      getApi('getAbsensi')
+    ]);
+    if (uRes.ok) allUsers = uRes.data.filter(u => String(u.ROLE).toLowerCase() === 'karyawan');
+    if (gRes.ok) allGaji = gRes.data;
+    if (aRes.ok) allAbsensi = aRes.data;
+  } catch (err) {
+    console.error('Gagal memuat data:', err);
+  }
 
   populateUserSelects();
-  if (currentUser && currentUser.ROLE === 'admin') {
+  if (currentUser && String(currentUser.ROLE).toLowerCase() === 'admin') {
     renderRekapGaji();
     renderAdminAbsensi();
   } else {
@@ -637,10 +593,7 @@ async function submitGaji(e) {
   const abs = getPotonganAbsenBreakdown();
   const lainItems = getPotonganLainItems();
   const totalLain = lainItems.reduce((acc, x) => acc + x.nominal, 0);
-  const rincianLainText = lainItems
-    .filter(x => x.nominal > 0 || x.keterangan)
-    .map(x => `${x.keterangan || 'Potongan'}: ${rp(x.nominal)}`)
-    .join(' | ');
+  const rincianLainText = lainItems.map(x => `${x.keterangan || 'Potongan'}: ${rp(x.nominal)}`).join(' | ');
 
   const res = await postApi({
     action: 'saveGaji',
