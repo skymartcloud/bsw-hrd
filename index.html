@@ -376,7 +376,7 @@
             <div>
               <label>Mode Dispensasi</label>
               <select id="scMode" onchange="toggleSpecialCaseLimit()">
-                <option value="override_limit">Batas Masuk Khusus</option>
+                <option value="override_limit">Batas Khusus Masuk / Pulang</option>
                 <option value="ignore_late">Bebaskan Semua Telat</option>
               </select>
             </div>
@@ -384,14 +384,18 @@
               <label>Jam Batas Masuk</label>
               <input type="time" id="scLimit" value="11:00">
             </div>
+            <div id="scPulangLimitWrap">
+              <label>Jam Batas Pulang (Opsional)</label>
+              <input type="time" id="scPulangLimit">
+            </div>
+          </div>
+          <div class="grid-3" style="align-items:end;margin-bottom:12px;">
             <div>
               <label>Karyawan (Opsional)</label>
               <select id="scUserSelect">
                 <option value="">Semua Karyawan</option>
               </select>
             </div>
-          </div>
-          <div class="grid-2" style="align-items:end;margin-bottom:12px;">
             <div>
               <label>Alasan / Keterangan</label>
               <input type="text" id="scAlasan" placeholder="cth: Tahun Baru - masuk jam 11:00">
@@ -403,7 +407,7 @@
           <div class="table-wrap">
             <table>
               <thead>
-                <tr><th>Tanggal</th><th>Berlaku Untuk</th><th>Mode</th><th>Batas Masuk</th><th>Alasan</th><th>Aksi</th></tr>
+                <tr><th>Tanggal</th><th>Berlaku Untuk</th><th>Mode</th><th>Batas Masuk</th><th>Batas Pulang</th><th>Alasan</th><th>Aksi</th></tr>
               </thead>
               <tbody id="tbodySpecialCases"></tbody>
             </table>
@@ -506,13 +510,16 @@ function saveSpecialCases() {
 
 function toggleSpecialCaseLimit() {
   const mode = document.getElementById('scMode').value;
-  document.getElementById('scLimitWrap').classList.toggle('hidden', mode !== 'override_limit');
+  const hide = mode !== 'override_limit';
+  document.getElementById('scLimitWrap').classList.toggle('hidden', hide);
+  document.getElementById('scPulangLimitWrap').classList.toggle('hidden', hide);
 }
 
 function addSpecialCase() {
   const tanggal = document.getElementById('scTanggal').value;
   const mode = document.getElementById('scMode').value;
-  const limit = mode === 'override_limit' ? (document.getElementById('scLimit').value || '11:00') : '';
+  const limit = mode === 'override_limit' ? (document.getElementById('scLimit').value || '') : '';
+  const pulangLimit = mode === 'override_limit' ? (document.getElementById('scPulangLimit').value || '') : '';
   const idUser = document.getElementById('scUserSelect').value;
   const userObj = allUsers.find(u => u.ID_USER === idUser);
   const alasan = document.getElementById('scAlasan').value.trim() || 'Dispensasi Khusus';
@@ -526,10 +533,12 @@ function addSpecialCase() {
     nama_karyawan: userObj ? userObj.NAMA_LENGKAP : '',
     mode,
     masuk_limit: limit,
+    pulang_limit: pulangLimit,
     alasan
   });
   saveSpecialCases();
   document.getElementById('scAlasan').value = '';
+  document.getElementById('scPulangLimit').value = '';
   showMsg('scMsg', `Dispensasi tanggal ${tanggal} berhasil disimpan.`, 'ok');
   renderSpecialCasesList();
   renderAdminAbsensi();
@@ -548,17 +557,18 @@ function renderSpecialCasesList() {
   const tbody = document.getElementById('tbodySpecialCases');
   if (!tbody) return;
   if (!specialCases.length) {
-    tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:#64748b;">Belum ada special case / dispensasi aktif.</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;color:#64748b;">Belum ada special case / dispensasi aktif.</td></tr>';
     return;
   }
   tbody.innerHTML = specialCases.map(sc => {
     const target = sc.nama_karyawan || 'Semua Karyawan';
-    const modeLabel = sc.mode === 'ignore_late' ? 'Bebaskan Semua Telat' : 'Batas Masuk Khusus';
+    const modeLabel = sc.mode === 'ignore_late' ? 'Bebaskan Semua Telat' : 'Batas Khusus Masuk / Pulang';
     return `<tr>
       <td><b>${sc.tanggal}</b></td>
       <td>${target}</td>
       <td><span class="badge b-izin">${modeLabel}</span></td>
       <td>${sc.masuk_limit || '-'}</td>
+      <td>${sc.pulang_limit || '-'}</td>
       <td>${sc.alasan}</td>
       <td><button type="button" class="btn btn-danger btn-sm" onclick="deleteSpecialCase('${sc.id}')">Hapus</button></td>
     </tr>`;
@@ -718,7 +728,7 @@ function evaluateShiftRules(shiftText, datang, pulang, tanggal = '', empRow = nu
       }
     }
 
-    if (sc && sc.mode === 'override_limit' && kategori === 'masuk') {
+    if (sc && sc.mode === 'override_limit' && kategori === 'masuk' && sc.masuk_limit) {
       const customMin = toMinutes(sc.masuk_limit);
       if (customMin !== null) {
         limit = customMin;
@@ -739,15 +749,27 @@ function evaluateShiftRules(shiftText, datang, pulang, tanggal = '', empRow = nu
         }
       } else {
         datangStatus = 'hijau';
-        if (sc && sc.mode === 'override_limit' && kategori === 'masuk') {
+        if (sc && sc.mode === 'override_limit' && kategori === 'masuk' && sc.masuk_limit) {
           notes.push(`Dispensasi (${sc.alasan}, batas ${labelLimit})`);
         }
       }
     }
   }
 
-  // Evaluasi jam pulang sederhana (tepat waktu / hijau jika memenuhi batas akhir)
-  if (pMin !== null && pMin >= 22 * 60 + 30) {
+  // Evaluasi jam pulang: cek batas khusus pulang jika ada, else patokan default
+  const customPulangMin = (sc && sc.mode === 'override_limit' && sc.pulang_limit)
+    ? toMinutes(sc.pulang_limit)
+    : null;
+  if (customPulangMin !== null && pMin !== null) {
+    if (pMin < customPulangMin) {
+      const diff = customPulangMin - pMin;
+      pulangStatus = 'merah';
+      notes.push(`Pulang Lebih Awal < ${sc.pulang_limit} (${diff} mnt)`);
+    } else {
+      pulangStatus = 'hijau';
+      notes.push(`Pulang Sesuai Batas (${sc.pulang_limit})`);
+    }
+  } else if (pMin !== null && pMin >= 22 * 60 + 30) {
     pulangStatus = 'hijau';
   }
 
