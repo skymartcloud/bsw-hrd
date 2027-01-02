@@ -1284,27 +1284,27 @@ function renderRekapGaji() {
   const bln = document.getElementById('filterRekapBulan').value;
   const uid = document.getElementById('filterRekapUser').value;
   const rows = allGaji.filter(g => {
-  const p = String(g.PERIODE_BULAN || '').slice(0, 7);
-  return (!bln || p === bln) && (!uid || g.ID_USER === uid);
-});
+    const p = String(g.PERIODE_BULAN || '').slice(0, 7);
+    return (!bln || p === bln) && (!uid || g.ID_USER === uid);
+  });
   const tbody = document.getElementById('tbodyRekapGaji');
   if (!rows.length) {
     tbody.innerHTML = '<tr><td colspan="10" style="text-align:center;color:#64748b;">Tidak ada data gaji.</td></tr>';
     return;
   }
   tbody.innerHTML = rows.map(g => {
-    const insentifVal = g.INSENTIF || g.TUNJANGAN || '0';
+    const insentifVal = g.INSENTIF || g.TUNJANGAN || 0;
     const potLainDetail = g.POTONGAN_LAIN_DETAIL || g.CATATAN || '-';
     return `<tr>
-      <td>${g.PERIODE_BULAN}</td>
+      <td>${String(g.PERIODE_BULAN || '').slice(0, 7)}</td>
       <td><b>${g.NAMA_KARYAWAN}</b></td>
       <td>${g.JABATAN}</td>
-      <td>${g.GAJI_POKOK}</td>
-      <td>${insentifVal}</td>
-      <td>${g.POTONGAN_ABSEN}</td>
-      <td>${g.POTONGAN_LAIN}</td>
+      <td>${fmtMoneyCell(g.GAJI_POKOK)}</td>
+      <td>${fmtMoneyCell(insentifVal)}</td>
+      <td>${fmtMoneyCell(g.POTONGAN_ABSEN)}</td>
+      <td>${fmtMoneyCell(g.POTONGAN_LAIN)}</td>
       <td>${potLainDetail}</td>
-      <td><b>${g.TOTAL_GAJI_BERSIH}</b></td>
+      <td><b>${fmtMoneyCell(g.TOTAL_GAJI_BERSIH)}</b></td>
       <td><span class="badge b-paid">${g.STATUS}</span></td>
     </tr>`;
   }).join('');
