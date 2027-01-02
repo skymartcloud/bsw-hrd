@@ -549,7 +549,7 @@ function addSpecialCase() {
 
   if (!tanggal) return showMsg('scMsg', 'Pilih tanggal dispensasi terlebih dahulu.', 'err');
 
-  specialCases.unshift({
+  const item = {
     id: 'SC-' + Date.now(),
     tanggal,
     id_user: idUser,
@@ -558,19 +558,24 @@ function addSpecialCase() {
     masuk_limit: limit,
     pulang_limit: pulangLimit,
     alasan
-  });
+  };
+
+  specialCases.unshift(item);
   saveSpecialCases();
+  await postApi({ action: 'saveSpecialCase', specialCase: item }, 'Menyimpan dispensasi ke Sheet...');
+
   document.getElementById('scAlasan').value = '';
   document.getElementById('scPulangLimit').value = '';
-  showMsg('scMsg', `Dispensasi tanggal ${tanggal} berhasil disimpan.`, 'ok');
+  showMsg('scMsg', `Dispensasi tanggal ${tanggal} tersimpan lintas komputer.`, 'ok');
   renderSpecialCasesList();
   renderAdminAbsensi();
   if (currentUser && String(currentUser.ROLE).toLowerCase() !== 'admin') renderEmpAbsensi();
 }
 
-function deleteSpecialCase(id) {
+async function deleteSpecialCase(id) {
   specialCases = specialCases.filter(x => x.id !== id);
   saveSpecialCases();
+  await postApi({ action: 'deleteSpecialCase', id }, 'Menghapus dispensasi...');
   renderSpecialCasesList();
   renderAdminAbsensi();
   if (currentUser && String(currentUser.ROLE).toLowerCase() !== 'admin') renderEmpAbsensi();
@@ -675,12 +680,21 @@ const fmtNum = n => parseNum(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.')
 const rp = n => 'Rp ' + fmtNum(n);
 const nowMonth = () => new Date().toISOString().slice(0, 7);
 
+const fmtMoneyCell = v => {
+  if (typeof v === 'number') return rp(v);
+  const s = String(v ?? '').trim();
+  if (!s) return 'Rp 0';
+  return s.toUpperCase().startsWith('RP') ? s : rp(parseNum(s));
+};
+
 function formatNominalInput(input) {
   input.value = fmtNum(input.value);
 }
 
 function toMinutes(hhmm) {
-  const m = String(hhmm || '').match(/(\d{1,2}):(\d{2})/);
+  const raw = String(hhmm || '').trim();
+  if (/^1899-12-30/.test(raw)) return null;
+  const m = raw.match(/(\d{1,2}):(\d{2})/);
   if (!m) return null;
   return parseInt(m[1], 10) * 60 + parseInt(m[2], 10);
 }
@@ -1117,14 +1131,19 @@ async function loadAllData(showOverlay = false) {
   if (syncEl) syncEl.textContent = 'Menyinkronkan...';
   if (showOverlay) showLoading('Memuat data terbaru...', 'Sinkronisasi lintas komputer dengan Google Sheet');
   try {
-    const [uRes, gRes, aRes] = await Promise.all([
+    const [uRes, gRes, aRes, scRes] = await Promise.all([
       getApi('getUsers'),
       getApi('getGaji'),
-      getApi('getAbsensi')
+      getApi('getAbsensi'),
+      getApi('getSpecialCases').catch(() => ({ ok: false }))
     ]);
     if (uRes && uRes.ok) allUsers = uRes.data.filter(u => String(u.ROLE).toLowerCase() === 'karyawan');
     if (gRes && gRes.ok) allGaji = gRes.data;
     if (aRes && aRes.ok) allAbsensi = aRes.data;
+    if (scRes && scRes.ok && Array.isArray(scRes.data)) {
+      specialCases = scRes.data;
+      saveSpecialCases();
+    }
     if (syncEl) syncEl.textContent = 'Sync Sheet Aktif';
   } catch (err) {
     console.error('Gagal memuat data:', err);
@@ -1134,6 +1153,7 @@ async function loadAllData(showOverlay = false) {
   }
 
   populateUserSelects();
+  renderSpecialCasesList();
   if (currentUser && String(currentUser.ROLE).toLowerCase() === 'admin') {
     renderRekapGaji();
     renderAdminAbsensi();
