@@ -1364,7 +1364,13 @@ function renderEmpSlip() {
     return;
   }
 
-  let absHtml = `<div class="slip-row"><span>Potongan Absen</span><span style="color:#b91c1c;font-weight:700;">- ${g.POTONGAN_ABSEN}</span></div>`;
+  const pokokFmt = fmtMoneyCell(g.GAJI_POKOK);
+  const insentifFmt = fmtMoneyCell(g.INSENTIF || g.TUNJANGAN || 0);
+  const potAbsenFmt = fmtMoneyCell(g.POTONGAN_ABSEN);
+  const potLainFmt = fmtMoneyCell(g.POTONGAN_LAIN);
+  const totalFmt = fmtMoneyCell(g.TOTAL_GAJI_BERSIH);
+
+  let absHtml = `<div class="slip-row"><span>Potongan Absen</span><span style="color:#b91c1c;font-weight:700;">- ${potAbsenFmt}</span></div>`;
   if (g.ABSEN_DETAIL) {
     try {
       const d = JSON.parse(g.ABSEN_DETAIL);
@@ -1376,14 +1382,13 @@ function renderEmpSlip() {
     } catch (_) {}
   }
 
-  const insentifVal = g.INSENTIF || g.TUNJANGAN || 'Rp 0';
   const lainDetail = g.POTONGAN_LAIN_DETAIL ? ` (${g.POTONGAN_LAIN_DETAIL})` : '';
 
   el.innerHTML = `
     <div id="slipPdfArea" class="slip-modern">
       <div class="slip-banner">
         <div><h2>BSW GROUP</h2><div style="font-size:13px;opacity:.9;">Slip Gaji Resmi Karyawan</div></div>
-        <div style="text-align:right;"><div style="font-weight:700;">${g.ID_SLIP}</div><div style="font-size:13px;opacity:.9;">Periode: ${g.PERIODE_BULAN}</div></div>
+        <div style="text-align:right;"><div style="font-weight:700;">${g.ID_SLIP}</div><div style="font-size:13px;opacity:.9;">Periode: ${String(g.PERIODE_BULAN || '').slice(0, 7)}</div></div>
       </div>
       <div class="slip-body">
         <div class="slip-meta">
@@ -1391,11 +1396,11 @@ function renderEmpSlip() {
           <div><b>Jabatan:</b><br>${g.JABATAN || '-'}</div>
           <div><b>Status:</b><br><span class="badge b-paid">${g.STATUS}</span></div>
         </div>
-        <div class="slip-row"><span>Gaji Pokok</span><b>${g.GAJI_POKOK}</b></div>
-        <div class="slip-row"><span>Insentif</span><b>${insentifVal}</b></div>
+        <div class="slip-row"><span>Gaji Pokok</span><b>${pokokFmt}</b></div>
+        <div class="slip-row"><span>Insentif</span><b>${insentifFmt}</b></div>
         ${absHtml}
-        <div class="slip-row"><span>Potongan Lain${lainDetail}</span><span style="color:#b91c1c;font-weight:700;">- ${g.POTONGAN_LAIN}</span></div>
-        <div class="slip-total-box"><span>TOTAL GAJI BERSIH</span><span>${g.TOTAL_GAJI_BERSIH}</span></div>
+        <div class="slip-row"><span>Potongan Lain${lainDetail}</span><span style="color:#b91c1c;font-weight:700;">- ${potLainFmt}</span></div>
+        <div class="slip-total-box"><span>TOTAL GAJI BERSIH</span><span>${totalFmt}</span></div>
         ${g.CATATAN ? `<p style="font-size:12px;color:var(--muted);margin-top:14px;">Catatan: ${g.CATATAN}</p>` : ''}
       </div>
     </div>
