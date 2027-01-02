@@ -528,10 +528,9 @@ function isWeekendDate(tanggalStr) {
 }
 
 function evaluateShiftRules(shiftText, datang, pulang, tanggal = '') {
-  const s = String(shiftText || '').toUpperCase();
   const dMin = toMinutes(datang);
   const pMin = toMinutes(pulang);
-  const weekend = s.includes('WEEKEND') || isWeekendDate(tanggal);
+  const weekend = isWeekendDate(tanggal);
 
   let datangStatus = 'netral';
   let pulangStatus = 'netral';
@@ -539,238 +538,70 @@ function evaluateShiftRules(shiftText, datang, pulang, tanggal = '') {
   let telatIstirahatMenit = 0;
   let notes = [];
 
-  if (weekend) {
-    // Aturan Weekend (Sabtu & Minggu): Full shift 07:35 s/d 22:30
-    const isMasukFull = s.includes('PAGI') || s.includes('FULL') || (dMin !== null && dMin < 11 * 60 + 30);
-    const isIst1 = s.includes('ISTIRAHAT 1') || (dMin !== null && dMin >= 11 * 60 + 30 && dMin < 13 * 60 + 30);
-    const isIst2 = s.includes('ISTIRAHAT 2') || (dMin !== null && dMin >= 13 * 60 + 30 && dMin < 15 * 60 + 30);
-    const isIst3 = s.includes('ISTIRAHAT 3') || (dMin !== null && dMin >= 17 * 60 && dMin < 20 * 60);
+  if (dMin !== null) {
+    let limit = null;
+    let kategori = '';
+    let labelLimit = '';
 
-    if (dMin !== null) {
-      if (isMasukFull && !s.includes('ISTIRAHAT')) {
-        const limit = 7 * 60 + 35;
-        if (dMin > limit) {
-          const diff = dMin - limit;
-          datangStatus = 'merah';
-          telatMasukMenit += diff;
-          notes.push(`Terlambat Masuk > 07:35 (${diff} mnt)`);
-        } else {
-          datangStatus = 'hijau';
-        }
-      } else if (isIst1) {
-        const limit = 13 * 60;
-        if (dMin > limit) {
-          const diff = dMin - limit;
-          datangStatus = 'merah';
-          telatIstirahatMenit += diff;
-          notes.push(`Terlambat Istirahat 1 > 13:00 (${diff} mnt)`);
-        } else {
-          datangStatus = 'hijau';
-        }
-      } else if (isIst2) {
-        const limit = 14 * 60 + 30;
-        if (dMin > limit) {
-          const diff = dMin - limit;
-          datangStatus = 'merah';
-          telatIstirahatMenit += diff;
-          notes.push(`Terlambat Istirahat 2 > 14:30 (${diff} mnt)`);
-        } else {
-          datangStatus = 'hijau';
-        }
-      } else if (isIst3) {
-        const limit = 18 * 60;
-        if (dMin > limit) {
-          const diff = dMin - limit;
-          datangStatus = 'merah';
-          telatIstirahatMenit += diff;
-          notes.push(`Terlambat Istirahat 3 > 18:00 (${diff} mnt)`);
-        } else {
-          datangStatus = 'hijau';
-        }
+    if (weekend) {
+      // Patokan Weekend (Sabtu & Minggu) — murni berdasarkan jam datang
+      if (dMin < 11 * 60 + 30) {
+        limit = 7 * 60 + 35; kategori = 'masuk'; labelLimit = '07:35';
+      } else if (dMin < 13 * 60 + 30) {
+        limit = 13 * 60; kategori = 'istirahat'; labelLimit = '13:00';
+      } else if (dMin < 15 * 60 + 30) {
+        limit = 14 * 60 + 30; kategori = 'istirahat'; labelLimit = '14:30';
+      } else if (dMin >= 17 * 60 && dMin <= 20 * 60) {
+        limit = 18 * 60; kategori = 'istirahat'; labelLimit = '18:00';
+      }
+    } else {
+      // Patokan Hari Kerja (Senin–Jumat) — murni berdasarkan jam datang
+      if (dMin < 9 * 60) {
+        limit = 7 * 60 + 35; kategori = 'masuk'; labelLimit = '07:35';
+      } else if (dMin < 11 * 60) {
+        limit = 9 * 60 + 30; kategori = 'masuk'; labelLimit = '09:30';
+      } else if (dMin <= 14 * 60 + 15) {
+        limit = 14 * 60; kategori = 'istirahat'; labelLimit = '14:00';
+      } else if (dMin < 17 * 60) {
+        limit = 14 * 60 + 30; kategori = 'istirahat'; labelLimit = '14:30';
+      } else if (dMin <= 18 * 60 + 45) {
+        limit = 18 * 60 + 30; kategori = 'istirahat'; labelLimit = '18:30';
+      } else if (dMin < 22 * 60 + 30) {
+        limit = 19 * 60; kategori = 'istirahat'; labelLimit = '19:00';
       }
     }
 
-    if (pMin !== null) {
-      if (s.includes('ISTIRAHAT 1') && pMin > 13 * 60) {
-        const diff = pMin - 13 * 60;
-        pulangStatus = 'merah';
-        telatIstirahatMenit += diff;
-        notes.push(`Istirahat 1 > 13:00 (${diff} mnt)`);
-      } else if (s.includes('ISTIRAHAT 2') && pMin > 14 * 60 + 30) {
-        const diff = pMin - (14 * 60 + 30);
-        pulangStatus = 'merah';
-        telatIstirahatMenit += diff;
-        notes.push(`Istirahat 2 > 14:30 (${diff} mnt)`);
-      } else if (s.includes('ISTIRAHAT 3') && pMin > 18 * 60) {
-        const diff = pMin - 18 * 60;
-        pulangStatus = 'merah';
-        telatIstirahatMenit += diff;
-        notes.push(`Istirahat 3 > 18:00 (${diff} mnt)`);
-      } else if (pMin >= 22 * 60 + 30) {
-        pulangStatus = 'hijau';
-      }
-    }
-  } else {
-    // Aturan Hari Kerja (Senin–Jumat)
-    // 07:35: Masuk kerja 1
-    if (s.includes('PAGI 1') || s.includes('MASUK 1')) {
-      if (dMin !== null) {
-        const limit = 7 * 60 + 35;
-        if (dMin > limit) {
-          const diff = dMin - limit;
-          datangStatus = 'merah';
+    if (limit !== null) {
+      if (dMin > limit) {
+        const diff = dMin - limit;
+        datangStatus = 'merah';
+        if (kategori === 'masuk') {
           telatMasukMenit += diff;
-          notes.push(`Terlambat Masuk > 07:35 (${diff} mnt)`);
+          notes.push(`Terlambat Masuk > ${labelLimit} (${diff} mnt)`);
         } else {
-          datangStatus = 'hijau';
+          telatIstirahatMenit += diff;
+          notes.push(`Terlambat Istirahat > ${labelLimit} (${diff} mnt)`);
         }
-      }
-      // 10:00 s/d 14:00: absen dibawah 10:00 merah & masuk terlambat istirahat
-      if (pMin !== null) {
-        if (pMin < 10 * 60) {
-          const diff = (10 * 60) - pMin;
-          pulangStatus = 'merah';
-          telatIstirahatMenit += diff;
-          notes.push(`Absen < 10:00 (${diff} mnt)`);
-        } else if (pMin > 14 * 60) {
-          const diff = pMin - (14 * 60);
-          pulangStatus = 'merah';
-          telatIstirahatMenit += diff;
-          notes.push(`Absen > 14:00 (${diff} mnt)`);
-        } else {
-          pulangStatus = 'hijau';
-        }
-      }
-    }
-    // 09:30: Masuk kerja 2
-    else if (s.includes('PAGI 2') || s.includes('MASUK 2')) {
-      if (dMin !== null) {
-        const limit = 9 * 60 + 30;
-        if (dMin > limit) {
-          const diff = dMin - limit;
-          datangStatus = 'merah';
-          telatMasukMenit += diff;
-          notes.push(`Terlambat Masuk > 09:30 (${diff} mnt)`);
-        } else {
-          datangStatus = 'hijau';
-        }
-      }
-      if (pMin !== null && pMin > 14 * 60 + 30 && pMin < 17 * 60) {
-        const diff = pMin - (14 * 60 + 30);
-        pulangStatus = 'merah';
-        telatIstirahatMenit += diff;
-        notes.push(`Istirahat > 14:30 (${diff} mnt)`);
-      }
-    }
-    // 10:00 s/d 14:00 & 14:00 s/d 14:30 (SIANG I / SIANG 1)
-    else if (s.includes('SIANG I') || s.includes('SIANG 1')) {
-      if (dMin !== null) {
-        if (dMin < 10 * 60) {
-          const diff = (10 * 60) - dMin;
-          datangStatus = 'merah';
-          telatIstirahatMenit += diff;
-          notes.push(`Absen < 10:00 (${diff} mnt)`);
-        } else if (dMin > 14 * 60 + 30) {
-          const diff = dMin - (14 * 60 + 30);
-          datangStatus = 'merah';
-          telatIstirahatMenit += diff;
-          notes.push(`Terlambat Istirahat > 14:30 (${diff} mnt)`);
-        } else if (dMin > 14 * 60) {
-          const diff = dMin - (14 * 60);
-          datangStatus = 'merah';
-          telatIstirahatMenit += diff;
-          notes.push(`Terlambat Istirahat > 14:00 (${diff} mnt)`);
-        } else {
-          datangStatus = 'hijau';
-        }
-      }
-      if (pMin !== null) {
-        if (pMin > 18 * 60 + 30 && pMin <= 19 * 60) {
-          const diff = pMin - (18 * 60 + 30);
-          pulangStatus = 'merah';
-          telatIstirahatMenit += diff;
-          notes.push(`Istirahat > 18:30 (${diff} mnt)`);
-        } else if (pMin > 19 * 60) {
-          const diff = pMin - (19 * 60);
-          pulangStatus = 'merah';
-          telatIstirahatMenit += diff;
-          notes.push(`Istirahat > 19:00 (${diff} mnt)`);
-        } else {
-          pulangStatus = 'hijau';
-        }
-      }
-    }
-    // 18:30 s/d 19:00 (MALAM 1)
-    else if (s.includes('MALAM 1')) {
-      if (dMin !== null) {
-        const limit = 19 * 60;
-        if (dMin > limit) {
-          const diff = dMin - limit;
-          datangStatus = 'merah';
-          telatIstirahatMenit += diff;
-          notes.push(`Terlambat Istirahat > 19:00 (${diff} mnt)`);
-        } else {
-          datangStatus = 'hijau';
-        }
-      }
-    }
-    // 18:00 s/d 18:30 (MALAM 2)
-    else if (s.includes('MALAM 2')) {
-      if (dMin !== null) {
-        const limit = 18 * 60 + 30;
-        if (dMin > limit) {
-          const diff = dMin - limit;
-          datangStatus = 'merah';
-          telatIstirahatMenit += diff;
-          notes.push(`Terlambat Istirahat > 18:30 (${diff} mnt)`);
-        } else {
-          datangStatus = 'hijau';
-        }
-      }
-    }
-    // Fallback jika nama shift tidak spesifik
-    else if (dMin !== null) {
-      if (dMin > 7 * 60 + 35 && dMin < 9 * 60) {
-        const diff = dMin - (7 * 60 + 35);
-        datangStatus = 'merah';
-        telatMasukMenit += diff;
-        notes.push(`Terlambat Masuk > 07:35 (${diff} mnt)`);
-      } else if (dMin > 9 * 60 + 30 && dMin < 10 * 60) {
-        const diff = dMin - (9 * 60 + 30);
-        datangStatus = 'merah';
-        telatMasukMenit += diff;
-        notes.push(`Terlambat Masuk > 09:30 (${diff} mnt)`);
-      } else if (dMin > 14 * 60 && dMin <= 14 * 60 + 30) {
-        const diff = dMin - (14 * 60);
-        datangStatus = 'merah';
-        telatIstirahatMenit += diff;
-        notes.push(`Terlambat Istirahat > 14:00 (${diff} mnt)`);
-      } else if (dMin > 14 * 60 + 30 && dMin < 17 * 60) {
-        const diff = dMin - (14 * 60 + 30);
-        datangStatus = 'merah';
-        telatIstirahatMenit += diff;
-        notes.push(`Terlambat Istirahat > 14:30 (${diff} mnt)`);
-      } else if (dMin > 18 * 60 + 30 && dMin <= 19 * 60) {
-        const diff = dMin - (18 * 60 + 30);
-        datangStatus = 'merah';
-        telatIstirahatMenit += diff;
-        notes.push(`Terlambat Istirahat > 18:30 (${diff} mnt)`);
-      } else if (dMin > 19 * 60) {
-        const diff = dMin - (19 * 60);
-        datangStatus = 'merah';
-        telatIstirahatMenit += diff;
-        notes.push(`Terlambat Istirahat > 19:00 (${diff} mnt)`);
       } else {
         datangStatus = 'hijau';
       }
     }
   }
 
+  // Evaluasi jam pulang sederhana (tepat waktu / hijau jika memenuhi batas akhir)
+  if (pMin !== null && pMin >= 22 * 60 + 30) {
+    pulangStatus = 'hijau';
+  }
+
   const warna = (datangStatus === 'merah' || pulangStatus === 'merah') ? 'merah'
     : ((datangStatus === 'hijau' || pulangStatus === 'hijau') ? 'hijau' : 'netral');
 
   return {
-    datangStatus, pulangStatus, warna, telatMasukMenit, telatIstirahatMenit,
+    datangStatus,
+    pulangStatus,
+    warna,
+    telatMasukMenit,
+    telatIstirahatMenit,
     label: notes.length ? notes.join(', ') : (warna === 'hijau' ? 'Sesuai Rules' : 'Normal')
   };
 }
