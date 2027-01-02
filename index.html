@@ -22,7 +22,7 @@
     --warn: #b45309;
     --warn-bg: #fef3c7;
   }
-  * { box-sizing: border-box; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; }
+- { box-sizing: border-box; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; }
   body { margin: 0; background: var(--bg); color: var(--text); }
   .hidden { display: none !important; }
   .container { max-width: 1180px; margin: 0 auto; padding: 20px; }
@@ -366,6 +366,51 @@
         </div>
 
         <div class="card">
+          <h2>Special Case / Dispensasi Tanggal</h2>
+          <div id="scMsg" class="msg hidden"></div>
+          <div class="grid-4" style="margin-bottom:10px;">
+            <div>
+              <label>Tanggal</label>
+              <input type="date" id="scTanggal">
+            </div>
+            <div>
+              <label>Mode Dispensasi</label>
+              <select id="scMode" onchange="toggleSpecialCaseLimit()">
+                <option value="override_limit">Batas Masuk Khusus</option>
+                <option value="ignore_late">Bebaskan Semua Telat</option>
+              </select>
+            </div>
+            <div id="scLimitWrap">
+              <label>Jam Batas Masuk</label>
+              <input type="time" id="scLimit" value="11:00">
+            </div>
+            <div>
+              <label>Karyawan (Opsional)</label>
+              <select id="scUserSelect">
+                <option value="">Semua Karyawan</option>
+              </select>
+            </div>
+          </div>
+          <div class="grid-2" style="align-items:end;margin-bottom:12px;">
+            <div>
+              <label>Alasan / Keterangan</label>
+              <input type="text" id="scAlasan" placeholder="cth: Tahun Baru - masuk jam 11:00">
+            </div>
+            <div>
+              <button type="button" class="btn btn-primary" onclick="addSpecialCase()">Simpan Dispensasi</button>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>Tanggal</th><th>Berlaku Untuk</th><th>Mode</th><th>Batas Masuk</th><th>Alasan</th><th>Aksi</th></tr>
+              </thead>
+              <tbody id="tbodySpecialCases"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card">
           <h2>Data Absensi Bulanan & Rincian Harian (Semua Karyawan)</h2>
           <div class="grid-4" style="margin-bottom:14px;">
             <div><label>Filter Bulan (Cut-Off)</label><input type="month" id="filterAbsBulan" onchange="renderAdminAbsensi()"></div>
@@ -435,13 +480,103 @@ const RATE_TELAT_ISTIRAHAT = 3000;
 
 const SESSION_KEY = 'bsw_hrd_session_v1';
 const SESSION_TTL_MS = 5 * 60 * 1000; // 5 menit
+const SPECIAL_CASES_KEY = 'bsw_hrd_special_cases_v1';
 
 let currentUser = null;
 let allUsers = [];
 let allGaji = [];
 let allAbsensi = [];
 let parsedExcelRows = [];
+let specialCases = loadSpecialCases();
 let sessionInterval = null;
+
+function loadSpecialCases() {
+  try {
+    const raw = localStorage.getItem(SPECIAL_CASES_KEY);
+    const arr = raw ? JSON.parse(raw) : [];
+    return Array.isArray(arr) ? arr : [];
+  } catch (_) {
+    return [];
+  }
+}
+
+function saveSpecialCases() {
+  localStorage.setItem(SPECIAL_CASES_KEY, JSON.stringify(specialCases));
+}
+
+function toggleSpecialCaseLimit() {
+  const mode = document.getElementById('scMode').value;
+  document.getElementById('scLimitWrap').classList.toggle('hidden', mode !== 'override_limit');
+}
+
+function addSpecialCase() {
+  const tanggal = document.getElementById('scTanggal').value;
+  const mode = document.getElementById('scMode').value;
+  const limit = mode === 'override_limit' ? (document.getElementById('scLimit').value || '11:00') : '';
+  const idUser = document.getElementById('scUserSelect').value;
+  const userObj = allUsers.find(u => u.ID_USER === idUser);
+  const alasan = document.getElementById('scAlasan').value.trim() || 'Dispensasi Khusus';
+
+  if (!tanggal) return showMsg('scMsg', 'Pilih tanggal dispensasi terlebih dahulu.', 'err');
+
+  specialCases.unshift({
+    id: 'SC-' + Date.now(),
+    tanggal,
+    id_user: idUser,
+    nama_karyawan: userObj ? userObj.NAMA_LENGKAP : '',
+    mode,
+    masuk_limit: limit,
+    alasan
+  });
+  saveSpecialCases();
+  document.getElementById('scAlasan').value = '';
+  showMsg('scMsg', `Dispensasi tanggal ${tanggal} berhasil disimpan.`, 'ok');
+  renderSpecialCasesList();
+  renderAdminAbsensi();
+  if (currentUser && String(currentUser.ROLE).toLowerCase() !== 'admin') renderEmpAbsensi();
+}
+
+function deleteSpecialCase(id) {
+  specialCases = specialCases.filter(x => x.id !== id);
+  saveSpecialCases();
+  renderSpecialCasesList();
+  renderAdminAbsensi();
+  if (currentUser && String(currentUser.ROLE).toLowerCase() !== 'admin') renderEmpAbsensi();
+}
+
+function renderSpecialCasesList() {
+  const tbody = document.getElementById('tbodySpecialCases');
+  if (!tbody) return;
+  if (!specialCases.length) {
+    tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:#64748b;">Belum ada special case / dispensasi aktif.</td></tr>';
+    return;
+  }
+  tbody.innerHTML = specialCases.map(sc => {
+    const target = sc.nama_karyawan || 'Semua Karyawan';
+    const modeLabel = sc.mode === 'ignore_late' ? 'Bebaskan Semua Telat' : 'Batas Masuk Khusus';
+    return `<tr>
+      <td><b>${sc.tanggal}</b></td>
+      <td>${target}</td>
+      <td><span class="badge b-izin">${modeLabel}</span></td>
+      <td>${sc.masuk_limit || '-'}</td>
+      <td>${sc.alasan}</td>
+      <td><button type="button" class="btn btn-danger btn-sm" onclick="deleteSpecialCase('${sc.id}')">Hapus</button></td>
+    </tr>`;
+  }).join('');
+}
+
+function findSpecialCase(tanggal, empRow = null) {
+  const cleanTgl = String(tanggal || '').slice(0, 10);
+  if (!cleanTgl) return null;
+  const matches = specialCases.filter(sc => sc.tanggal === cleanTgl);
+  if (!matches.length) return null;
+
+  if (empRow) {
+    const specific = matches.find(sc => sc.id_user && isSameEmployee(empRow, { ID_USER: sc.id_user, NAMA_LENGKAP: sc.nama_karyawan }));
+    if (specific) return specific;
+  }
+  return matches.find(sc => !sc.id_user) || null;
+}
 
 function showLoading(title = 'Memuat halaman...', sub = 'Mohon tunggu sebentar') {
   document.getElementById('loadingTitle').textContent = title;
@@ -527,10 +662,22 @@ function isWeekendDate(tanggalStr) {
   return day === 0 || day === 6; // 0 = Minggu, 6 = Sabtu
 }
 
-function evaluateShiftRules(shiftText, datang, pulang, tanggal = '') {
+function evaluateShiftRules(shiftText, datang, pulang, tanggal = '', empRow = null) {
   const dMin = toMinutes(datang);
   const pMin = toMinutes(pulang);
   const weekend = isWeekendDate(tanggal);
+  const sc = findSpecialCase(tanggal, empRow);
+
+  if (sc && sc.mode === 'ignore_late') {
+    return {
+      datangStatus: dMin !== null ? 'hijau' : 'netral',
+      pulangStatus: pMin !== null && pMin >= 22 * 60 + 30 ? 'hijau' : 'netral',
+      warna: 'hijau',
+      telatMasukMenit: 0,
+      telatIstirahatMenit: 0,
+      label: `Dispensasi: ${sc.alasan}`
+    };
+  }
 
   let datangStatus = 'netral';
   let pulangStatus = 'netral';
@@ -571,6 +718,14 @@ function evaluateShiftRules(shiftText, datang, pulang, tanggal = '') {
       }
     }
 
+    if (sc && sc.mode === 'override_limit' && kategori === 'masuk') {
+      const customMin = toMinutes(sc.masuk_limit);
+      if (customMin !== null) {
+        limit = customMin;
+        labelLimit = sc.masuk_limit;
+      }
+    }
+
     if (limit !== null) {
       if (dMin > limit) {
         const diff = dMin - limit;
@@ -584,6 +739,9 @@ function evaluateShiftRules(shiftText, datang, pulang, tanggal = '') {
         }
       } else {
         datangStatus = 'hijau';
+        if (sc && sc.mode === 'override_limit' && kategori === 'masuk') {
+          notes.push(`Dispensasi (${sc.alasan}, batas ${labelLimit})`);
+        }
       }
     }
   }
@@ -655,7 +813,8 @@ function renderLateSummaryBox(targetId, rows) {
       a.SHIFT_KERJA || a.shift_kerja || '',
       a.JAM_DATANG || a.jam_datang || a.JAM_MASUK || '',
       a.JAM_PULANG || a.jam_pulang || '',
-      a.TANGGAL || a.tanggal || ''
+      a.TANGGAL || a.tanggal || '',
+      a
     );
     masukMnt += ev.telatMasukMenit;
     istirahatMnt += ev.telatIstirahatMenit;
@@ -819,6 +978,7 @@ function openDashboard() {
     addPotonganLainRow(0, '');
   }
   hitungTotalGaji();
+  renderSpecialCasesList();
 
   if (String(currentUser.ROLE).toLowerCase() === 'admin') {
     document.getElementById('topbarTitle').textContent = 'Dashboard HRD - BSW Group';
@@ -912,6 +1072,12 @@ function populateUserSelects() {
   const filterOpts = '<option value="">Semua Karyawan</option>' + opts;
   document.getElementById('filterRekapUser').innerHTML = filterOpts;
   document.getElementById('filterAbsUser').innerHTML = filterOpts;
+  const scUserEl = document.getElementById('scUserSelect');
+  if (scUserEl) {
+    const prevSc = scUserEl.value;
+    scUserEl.innerHTML = filterOpts;
+    if (prevSc) scUserEl.value = prevSc;
+  }
 }
 
 function handleExcelUpload(e) {
@@ -932,8 +1098,11 @@ function handleExcelUpload(e) {
         const pulang = String(r['Pulang'] || '').trim();
         const durasi = String(r['Durasi'] || '').trim();
         const terlambat = String(r['Terlambat'] || '').trim();
-        const evalRes = evaluateShiftRules(shift, datang, pulang, tanggal);
         const matchedUser = allUsers.find(u => isSameEmployee({ NAMA_KARYAWAN: pegawai }, u));
+        const evalRes = evaluateShiftRules(shift, datang, pulang, tanggal, {
+          ID_USER: matchedUser ? matchedUser.ID_USER : '',
+          NAMA_KARYAWAN: pegawai
+        });
         return {
           tanggal,
           periode_bulan: tanggal.slice(0, 7),
@@ -1067,7 +1236,7 @@ function renderAdminAbsensi() {
     const pulang = a.JAM_PULANG || a.jam_pulang || '';
     const durasi = a.DURASI || a.durasi || '';
     const telat = a.TERLAMBAT_EXCEL || a.terlambat_excel || '';
-    const ev = evaluateShiftRules(shift, datang, pulang, rawTgl);
+    const ev = evaluateShiftRules(shift, datang, pulang, rawTgl, a);
     const trCls = ev.warna === 'merah' ? 'row-merah' : (ev.warna === 'hijau' ? 'row-hijau' : '');
     const dCls = ev.datangStatus === 'merah' ? 'cell-merah' : (ev.datangStatus === 'hijau' ? 'cell-hijau' : '');
     const pCls = ev.pulangStatus === 'merah' ? 'cell-merah' : (ev.pulangStatus === 'hijau' ? 'cell-hijau' : '');
@@ -1227,7 +1396,8 @@ function renderEmpAbsensi() {
     a.SHIFT_KERJA || a.shift_kerja || '',
     a.JAM_DATANG || a.jam_datang || a.JAM_MASUK || '',
     a.JAM_PULANG || a.jam_pulang || '',
-    a.TANGGAL || a.tanggal || ''
+    a.TANGGAL || a.tanggal || '',
+    a
   ));
   const merahCount = evals.filter(x => x.warna === 'merah').length;
   const hijauCount = evals.filter(x => x.warna === 'hijau').length;
