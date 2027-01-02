@@ -538,7 +538,7 @@ function toggleSpecialCaseLimit() {
   document.getElementById('scPulangLimitWrap').classList.toggle('hidden', hide);
 }
 
-function addSpecialCase() {
+async function addSpecialCase() {
   const tanggal = document.getElementById('scTanggal').value;
   const mode = document.getElementById('scMode').value;
   const limit = mode === 'override_limit' ? (document.getElementById('scLimit').value || '') : '';
