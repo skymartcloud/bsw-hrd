@@ -954,7 +954,7 @@ function switchAuthTab(tab) {
 }
 
 async function postApi(payload, loadingLabel = 'Menyimpan data...') {
-  showLoading(loadingLabel, 'Menghubungkan ke Google Sheet');
+  showLoading(loadingLabel, 'Menghubungkan ke data server');
   try {
     const res = await fetch(API_URL, {
       method: 'POST',
@@ -1122,9 +1122,9 @@ async function loadAllData(showOverlay = false) {
       getApi('getGaji'),
       getApi('getAbsensi')
     ]);
-    if (uRes.ok) allUsers = uRes.data.filter(u => String(u.ROLE).toLowerCase() === 'karyawan');
-    if (gRes.ok) allGaji = gRes.data;
-    if (aRes.ok) allAbsensi = aRes.data;
+    if (uRes && uRes.ok) allUsers = uRes.data.filter(u => String(u.ROLE).toLowerCase() === 'karyawan');
+    if (gRes && gRes.ok) allGaji = gRes.data;
+    if (aRes && aRes.ok) allAbsensi = aRes.data;
     if (syncEl) syncEl.textContent = 'Sync Sheet Aktif';
   } catch (err) {
     console.error('Gagal memuat data:', err);
@@ -1263,7 +1263,10 @@ async function submitGaji(e) {
 function renderRekapGaji() {
   const bln = document.getElementById('filterRekapBulan').value;
   const uid = document.getElementById('filterRekapUser').value;
-  const rows = allGaji.filter(g => (!bln || g.PERIODE_BULAN === bln) && (!uid || g.ID_USER === uid));
+  const rows = allGaji.filter(g => {
+  const p = String(g.PERIODE_BULAN || '').slice(0, 7);
+  return (!bln || p === bln) && (!uid || g.ID_USER === uid);
+});
   const tbody = document.getElementById('tbodyRekapGaji');
   if (!rows.length) {
     tbody.innerHTML = '<tr><td colspan="10" style="text-align:center;color:#64748b;">Tidak ada data gaji.</td></tr>';
@@ -1334,7 +1337,7 @@ function renderAdminAbsensi() {
 
 function renderEmpSlip() {
   const bln = document.getElementById('empSlipBulan').value;
-  const g = allGaji.find(x => isSameEmployee(x, currentUser) && x.PERIODE_BULAN === bln);
+  const g = allGaji.find(x => isSameEmployee(x, currentUser) && String(x.PERIODE_BULAN || '').slice(0, 7) === bln);
   const el = document.getElementById('empSlipContent');
   if (!g) {
     el.innerHTML = `<div class="msg err">Belum ada slip gaji untuk periode ${bln}.</div>`;
@@ -1466,7 +1469,7 @@ function renderEmpAbsensi() {
   const tglFilter = document.getElementById('empAbsTanggal').value;
   const rows = allAbsensi.filter(a => {
     const rawTgl = String(a.TANGGAL || a.tanggal || '').slice(0, 10);
-    const p = a.PERIODE_BULAN || a.periode_bulan || rawTgl.slice(0, 7);
+    const p = String(a.PERIODE_BULAN || a.periode_bulan || rawTgl).slice(0, 7);
     return (!bln || p === bln) && (!tglFilter || rawTgl === tglFilter) && isSameEmployee(a, currentUser);
   });
   const evals = rows.map(a => evaluateShiftRules(
